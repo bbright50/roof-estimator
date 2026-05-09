@@ -47,9 +47,15 @@ export function priceTier(input: PriceTierInput): PriceTierOutput {
   const pMul = pitchMultiplier(input.avgPitchDegrees);
   const wMul = wasteMultiplier(input.segmentCount);
 
+  // Regional materials multiplier: dampened version of the labor multiplier.
+  // Wholesale shingle/tile costs vary regionally (~10-15%), but less aggressively
+  // than labor (which can swing 30%+ between rural and coastal-metro markets).
+  // Floor at 0.85 prevents materials from dropping below wholesale realism.
+  const matRegionMul = Math.max(0.85, Math.pow(regionalLabor, 0.4));
+
   const matBase = entry.matCostPerSquare * squares;
   const laborBase = entry.laborCostPerSquare * squares;
-  const matAdjusted = matBase * wMul;
+  const matAdjusted = matBase * wMul * matRegionMul;
   const laborAdjusted = laborBase * pMul * regionalLabor;
 
   const dumpsterCost = squares <= 30 ? 475 : 675;
@@ -69,7 +75,7 @@ export function priceTier(input: PriceTierInput): PriceTierOutput {
       unit: "sq",
       unitCost: entry.matCostPerSquare,
       subtotal: round0(matAdjusted),
-      source: `Pricing table ${PRICING_TABLE_VERSION} × waste ×${wMul.toFixed(2)}`,
+      source: `Pricing table ${PRICING_TABLE_VERSION} × waste ×${wMul.toFixed(2)} × region ×${matRegionMul.toFixed(2)}`,
     },
     {
       category: "materials",
