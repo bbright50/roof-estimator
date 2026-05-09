@@ -6,7 +6,7 @@ const OPTIONS: Array<{ key: Material; name: string; tag: string; swatchClass: st
   { key: "tile", name: "Clay / Concrete Tile", tag: "SW style · $$$", swatchClass: "bg-[repeating-linear-gradient(180deg,#c2554b_0_14px,#a4453d_14px_16px)]" },
   { key: "slate", name: "Slate", tag: "Premium · $$$$", swatchClass: "bg-gradient-to-br from-[#4a5160] to-[#2e3340]" },
   { key: "shake", name: "Wood Shake", tag: "Rustic · $$$", swatchClass: "bg-[repeating-linear-gradient(90deg,#8b6f47_0_18px,#6f5635_18px_20px)]" },
-  { key: "flat", name: "Flat Membrane", tag: "Low-slope · $$", swatchClass: "bg-gradient-to-b from-[#f5f5f0] to-[#e0e0d8]" },
+  { key: "flat", name: "Flat Membrane", tag: "Low-slope · $$", swatchClass: "bg-[repeating-linear-gradient(0deg,#d8d8d0_0_22px,#9c9c92_22px_24px)]" },
 ];
 
 export function MaterialPicker({ value, onChange }: { value: Material | null; onChange: (m: Material) => void }) {
