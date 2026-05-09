@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@roof/shared": "workspace:*",
+    "@roof/pipeline": "workspace:*",
+    "@roof/llm": "workspace:*",
+    "@roof/pricing": "workspace:*",
     "hono": "^4.6.0",
     "zod": "^3.23.8",
     "drizzle-orm": "^0.36.0",

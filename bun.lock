@@ -13,6 +13,9 @@
       "name": "@roof/api",
       "version": "0.0.1",
       "dependencies": {
+        "@roof/llm": "workspace:*",
+        "@roof/pipeline": "workspace:*",
+        "@roof/pricing": "workspace:*",
         "@roof/shared": "workspace:*",
         "drizzle-orm": "^0.36.0",
         "hono": "^4.6.0",
