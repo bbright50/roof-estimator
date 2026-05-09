@@ -232,7 +232,7 @@ squares = roofAreaSqft / 100
      1.50 for 39°+   (very steep — fall protection required)
 
 4. wasteMultiplier = 1 + (0.10 + 0.02 × max(0, segmentCount - 2))
-     // 12% baseline for a 2-segment roof, +2% per additional segment
+     // 10% baseline for a 2-segment roof, +2% per additional segment
 
 5. regionalLabor = REGION_INDEX[zip3]      // first 3 zip digits
      // Hand-curated lookup for ~50 zip3 prefixes; fallback 1.00 if unknown
