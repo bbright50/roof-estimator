@@ -57,6 +57,6 @@ export async function geocodeByPlaceId(placeId: string): Promise<GeocodeCandidat
 }
 
 export function extractZip(formattedAddress: string): string | null {
-  const m = formattedAddress.match(/\b(\d{5})(?:-\d{4})?\b/);
+  const m = formattedAddress.match(/\b[A-Z]{2}\s+(\d{5})(?:-\d{4})?\b/);
   return m ? m[1] : null;
 }
