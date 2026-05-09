@@ -842,12 +842,13 @@ describe("pitchMultiplier", () => {
     expect(pitchMultiplier(24)).toBe(1.15);
     expect(pitchMultiplier(28)).toBe(1.15);
   });
-  test("steep (29-38°) returns 1.30", () => {
+  test("steep (29-40°) returns 1.30", () => {
     expect(pitchMultiplier(29)).toBe(1.3);
     expect(pitchMultiplier(38)).toBe(1.3);
+    expect(pitchMultiplier(40)).toBe(1.3);
   });
-  test("very steep (39°+) returns 1.50", () => {
-    expect(pitchMultiplier(39)).toBe(1.5);
+  test("very steep (41°+) returns 1.50", () => {
+    expect(pitchMultiplier(41)).toBe(1.5);
     expect(pitchMultiplier(60)).toBe(1.5);
   });
 });
@@ -882,7 +883,7 @@ Expected: FAIL — module `../src/multipliers.ts` does not exist.
 export function pitchMultiplier(degrees: number): number {
   if (degrees <= 18) return 1.0;
   if (degrees <= 28) return 1.15;
-  if (degrees <= 38) return 1.3;
+  if (degrees <= 40) return 1.3;
   return 1.5;
 }
 
@@ -3945,7 +3946,7 @@ import { fmt } from "../lib/format.ts";
 export function PitchViz({ degrees }: { degrees: number }) {
   const pitchLabel = fmt.pitch(degrees);
   const adjective =
-    degrees <= 18 ? "low slope" : degrees <= 28 ? "moderate" : degrees <= 38 ? "moderate-steep" : "very steep";
+    degrees <= 18 ? "low slope" : degrees <= 28 ? "moderate" : degrees <= 40 ? "moderate-steep" : "very steep";
   return (
     <div className="flex items-end gap-3.5 mt-2.5">
       <svg viewBox="0 0 96 56" className="w-24 h-14">
@@ -3956,7 +3957,7 @@ export function PitchViz({ degrees }: { degrees: number }) {
       <div className="text-xs text-muted">
         <b className="text-gray-900 block text-sm">{pitchLabel} pitch</b>
         Considered {adjective}
-        {degrees > 18 ? ` — adds ${(((degrees <= 28 ? 1.15 : degrees <= 38 ? 1.30 : 1.50) - 1) * 100).toFixed(0)}% to labor for safe walking & setup.` : "."}
+        {degrees > 18 ? ` — adds ${(((degrees <= 28 ? 1.15 : degrees <= 40 ? 1.30 : 1.50) - 1) * 100).toFixed(0)}% to labor for safe walking & setup.` : "."}
       </div>
     </div>
   );

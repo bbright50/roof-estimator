@@ -42,7 +42,10 @@ export const REGION_INDEX: Record<string, number> = {
   // Mountain
   "802": 1.12, // Denver, CO
   "850": 0.98, // Phoenix, AZ
+  "840": 0.92, // Provo / Lehi / S. SLC suburbs, UT
   "841": 0.92, // Salt Lake City, UT
+  "843": 0.92, // Logan / N. Utah, UT
+  "844": 0.92, // Ogden, UT
   "871": 0.90, // Albuquerque, NM
   "893": 1.00, // Las Vegas, NV
   "597": 0.85, // Billings, MT

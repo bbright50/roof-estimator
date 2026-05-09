@@ -1,7 +1,7 @@
 export function pitchMultiplier(degrees: number): number {
   if (degrees <= 18) return 1.0;
   if (degrees <= 28) return 1.15;
-  if (degrees <= 38) return 1.3;
+  if (degrees <= 40) return 1.3;
   return 1.5;
 }
 

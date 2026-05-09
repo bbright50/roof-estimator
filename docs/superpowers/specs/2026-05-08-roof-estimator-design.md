@@ -228,8 +228,8 @@ squares = roofAreaSqft / 100
 3. pitchMultiplier:
      1.00 for 0–18°  (low slope)
      1.15 for 19–28° (moderate)
-     1.30 for 29–38° (steep)
-     1.50 for 39°+   (very steep — fall protection required)
+     1.30 for 29–40° (steep)
+     1.50 for 41°+   (very steep — fall protection required)
 
 4. wasteMultiplier = 1 + (0.10 + 0.02 × max(0, segmentCount - 2))
      // 10% baseline for a 2-segment roof, +2% per additional segment

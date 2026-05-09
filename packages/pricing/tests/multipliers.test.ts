@@ -11,12 +11,13 @@ describe("pitchMultiplier", () => {
     expect(pitchMultiplier(24)).toBe(1.15);
     expect(pitchMultiplier(28)).toBe(1.15);
   });
-  test("steep (29-38°) returns 1.30", () => {
+  test("steep (29-40°) returns 1.30", () => {
     expect(pitchMultiplier(29)).toBe(1.3);
     expect(pitchMultiplier(38)).toBe(1.3);
+    expect(pitchMultiplier(40)).toBe(1.3);
   });
-  test("very steep (39°+) returns 1.50", () => {
-    expect(pitchMultiplier(39)).toBe(1.5);
+  test("very steep (41°+) returns 1.50", () => {
+    expect(pitchMultiplier(41)).toBe(1.5);
     expect(pitchMultiplier(60)).toBe(1.5);
   });
 });
