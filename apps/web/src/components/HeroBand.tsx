@@ -31,7 +31,7 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
             </div>
             <div className="text-base text-blue-100 mt-1">{estimate.address}</div>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
             <Stat v={fmt.sqft(m.totalAreaSqft)} l="Total roof area" />
             <Stat v={fmt.squares(m.totalAreaSqft)} l="Squares" />
             <Stat v={fmt.pitch(m.avgPitchDegrees)} l="Avg pitch" />
@@ -42,7 +42,7 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
 
         {/* Right column: satellite image. Width is half; aspect-[2/1] so height
             matches what's needed; the left column stretches to match (items-stretch). */}
-        <div className="w-1/2 aspect-[2/1] rounded-lg overflow-hidden bg-[repeating-linear-gradient(45deg,#2a4a3a_0_12px,#234135_12px_24px)] relative flex-shrink-0">
+        <div className="w-2/5 aspect-[2/1] rounded-lg overflow-hidden bg-[repeating-linear-gradient(45deg,#2a4a3a_0_12px,#234135_12px_24px)] relative flex-shrink-0">
           {resolvedSatUrl && (
             <img
               src={resolvedSatUrl}
@@ -60,8 +60,8 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
 function Stat({ v, l }: { v: string; l: string }) {
   return (
     <div>
-      <div className="text-xl font-bold leading-tight">{v}</div>
-      <div className="text-[11px] text-blue-200">{l}</div>
+      <div className="text-lg font-bold leading-tight whitespace-nowrap">{v}</div>
+      <div className="text-[11px] text-blue-200 whitespace-nowrap">{l}</div>
     </div>
   );
 }
