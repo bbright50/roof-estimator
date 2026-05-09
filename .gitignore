@@ -1,6 +1,15 @@
 # Visual companion working files (brainstorming mockups + state)
 .superpowers/
 
+# Local Claude Code project settings (hooks, permissions — per-machine)
+.claude/
+
+# Playwright MCP runtime state
+.playwright-mcp/
+
+# Debug screenshots accumulated in repo root during dev
+/*.png
+
 # Node / Bun
 node_modules/
 .bun/
