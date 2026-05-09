@@ -7,6 +7,8 @@ import { CostBreakdownTable } from "../components/CostBreakdownTable.tsx";
 import { SpotComparison } from "../components/SpotComparison.tsx";
 import { PitchViz } from "../components/PitchViz.tsx";
 import { ScopeChecklist } from "../components/ScopeChecklist.tsx";
+import { Timeline } from "../components/Timeline.tsx";
+import { CompareSwitch } from "../components/CompareSwitch.tsx";
 import { fmt } from "../lib/format.ts";
 
 export default function TierDetail() {
@@ -97,14 +99,73 @@ export default function TierDetail() {
           <ScopeChecklist />
         </Section>
 
-        <PlaceholderTail />
+        <Section title="Timeline & process">
+          <Timeline squares={estimate.measurement.totalAreaSqft / 100} />
+        </Section>
+
+        <Section title="Warranty coverage">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Spec v={`${tier.specs.warrantyYears}-year mfr`} l="Material warranty (prorated after year 10)" />
+            <Spec v="10-year" l="Workmanship warranty (industry standard)" />
+          </div>
+        </Section>
+
+        <Section title="Considering a different tier?">
+          <CompareSwitch
+            current={tier}
+            others={estimate.tiers.filter((t) => t.grade !== tier.grade)}
+            slug={estimate.id}
+          />
+        </Section>
+
+        <Section title="Next steps">
+          <div className="flex flex-wrap gap-2.5">
+            <button className="bg-brand-primary text-white px-4 py-2.5 rounded-md font-semibold text-sm">
+              Schedule a consultation
+            </button>
+            <button
+              type="button"
+              onClick={() => navigator.clipboard.writeText(window.location.href)}
+              className="bg-white text-brand-primary border border-brand-primary px-4 py-2.5 rounded-md font-semibold text-sm"
+            >
+              Copy share link
+            </button>
+            <a
+              href={`mailto:?subject=Roof%20estimate&body=${encodeURIComponent(window.location.href)}`}
+              className="bg-white text-brand-primary border border-brand-primary px-4 py-2.5 rounded-md font-semibold text-sm"
+            >
+              Email this estimate
+            </a>
+          </div>
+        </Section>
+
+        <div className="bg-brand-navy text-blue-100 px-6 py-5 text-[11px] leading-relaxed grid sm:grid-cols-2 gap-4">
+          <div>
+            <strong className="text-white">How this estimate was generated</strong>
+            <br />
+            Roof measured by Google Solar API · imagery {estimate.measurement.imageryQuality.toLowerCase()} confidence
+            <br />
+            Pricing: researched US market table v{estimate.pricingTableVersion}
+            <br />
+            Live spot price: web search + LLM extraction · validated within 0.5×–2.0× of static table
+            <br />
+            Pitch & waste adjustments derived from Solar API segment data
+          </div>
+          <div>
+            <strong className="text-white">Estimate metadata</strong>
+            <br />
+            ID: {estimate.id.slice(0, 8).toUpperCase()}
+            <br />
+            Slug: /e/{estimate.id}/{tier.grade}
+            <br />
+            Generated: {new Date(estimate.generatedAt).toLocaleString()}
+            <br />
+            LLM provider: {estimate.llmProvider}
+          </div>
+        </div>
       </div>
     </div>
   );
-}
-
-function PlaceholderTail() {
-  return <div className="px-6 py-5 text-xs text-muted">Sections 7–11 added in Task 26.</div>;
 }
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
