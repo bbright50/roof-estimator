@@ -1,31 +1,76 @@
-import { useEffect, useRef } from "react";
-import { loadGoogleMaps } from "../lib/googleMapsLoader.ts";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * Address input using Google Places Autocomplete (new web-component API).
+ * Address input with custom dropdown of Google Places (New) suggestions.
  *
- * Uses google.maps.places.PlaceAutocompleteElement (Places API New) instead
- * of the legacy google.maps.places.Autocomplete constructor — the legacy one
- * was locked out of new Cloud projects in March 2025.
+ * Calls https://places.googleapis.com/v1/places:autocomplete directly via fetch.
+ * No Google Maps JS API, no web component — just a normal <input> with a
+ * Tailwind-styled <ul> below it, so the look matches the rest of the form.
  *
- * Required APIs (Cloud Console):
- *   - Maps JavaScript API
- *   - Places API (New)
+ * Required: Places API (New) enabled in Google Cloud Console:
+ *   https://console.cloud.google.com/apis/library/places.googleapis.com
  *
- * Falls back to a plain text input if the element fails to load (no key,
- * APIs not enabled, network error).
+ * The key is read from VITE_GOOGLE_MAPS_KEY at build time. Restrict it by
+ * HTTP referrer in Cloud Console before going public.
  */
 
-interface PlacePrediction {
-  toPlace: () => Place;
+const KEY =
+  (import.meta as { env?: { VITE_GOOGLE_MAPS_KEY?: string } }).env?.VITE_GOOGLE_MAPS_KEY ?? "";
+
+interface Suggestion {
+  placeId: string;
+  text: string; // Full address text — what we use as the selected value
+  mainText: string; // e.g. "1600 Amphitheatre Pkwy"
+  secondaryText: string; // e.g. "Mountain View, CA, USA"
 }
-interface Place {
-  formattedAddress?: string;
-  id?: string;
-  fetchFields: (opts: { fields: string[] }) => Promise<void>;
+
+interface PlacesAutocompleteResponseSuggestion {
+  placePrediction?: {
+    placeId: string;
+    text?: { text: string };
+    structuredFormat?: {
+      mainText?: { text: string };
+      secondaryText?: { text: string };
+    };
+  };
 }
-interface GmpSelectEvent extends Event {
-  placePrediction?: PlacePrediction;
+
+async function fetchSuggestions(query: string, signal: AbortSignal): Promise<Suggestion[]> {
+  if (!KEY) return [];
+  if (query.trim().length < 3) return [];
+  try {
+    const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": KEY,
+      },
+      body: JSON.stringify({
+        input: query,
+        includedPrimaryTypes: ["street_address", "premise", "subpremise"],
+        includedRegionCodes: ["us"],
+      }),
+      signal,
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { suggestions?: PlacesAutocompleteResponseSuggestion[] };
+    return (body.suggestions ?? []).flatMap((s): Suggestion[] => {
+      const p = s.placePrediction;
+      if (!p?.placeId || !p.text?.text) return [];
+      return [
+        {
+          placeId: p.placeId,
+          text: p.text.text,
+          mainText: p.structuredFormat?.mainText?.text ?? p.text.text,
+          secondaryText: p.structuredFormat?.secondaryText?.text ?? "",
+        },
+      ];
+    });
+  } catch (err) {
+    if ((err as { name?: string }).name === "AbortError") return [];
+    console.warn("[AddressAutocomplete] places:autocomplete failed:", err);
+    return [];
+  }
 }
 
 export interface AddressSelection {
@@ -39,107 +84,109 @@ export function AddressAutocomplete({
   placeholder,
   className,
 }: {
-  /** Fired when the user picks a verified suggestion. */
   onSelect: (place: AddressSelection) => void;
-  /** Fired on every keystroke so callers can clear "verified" state when the user keeps typing. */
   onTextInput?: (raw: string) => void;
   placeholder?: string;
   className?: string;
 }) {
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const onSelectRef = useRef(onSelect);
-  const onTextInputRef = useRef(onTextInput);
+
+  // Debounced fetch on query change.
   useEffect(() => {
-    onSelectRef.current = onSelect;
-    onTextInputRef.current = onTextInput;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    let element: HTMLElement | null = null;
-    const container = containerRef.current;
-    let inputListener: ((e: Event) => void) | null = null;
-    let selectListener: ((e: Event) => void) | null = null;
-
-    const fallbackToPlainInput = () => {
-      if (cancelled || !container) return;
-      const input = document.createElement("input");
-      input.type = "text";
-      input.placeholder = placeholder ?? "";
-      if (className) input.className = className;
-      input.autocomplete = "off";
-      input.addEventListener("input", () => onTextInputRef.current?.(input.value));
-      container.appendChild(input);
-      element = input;
-    };
-
-    loadGoogleMaps()
-      .then(async () => {
-        if (cancelled || !container) return;
-        const w = window as unknown as {
-          google?: {
-            maps?: {
-              importLibrary?: (name: string) => Promise<{ PlaceAutocompleteElement?: new (opts?: object) => HTMLElement }>;
-            };
-          };
-        };
-        const importLib = w.google?.maps?.importLibrary;
-        if (!importLib) throw new Error("google.maps.importLibrary unavailable");
-        const lib = await importLib("places");
-        if (cancelled || !container) return;
-        const Ctor = lib.PlaceAutocompleteElement;
-        if (!Ctor) throw new Error("PlaceAutocompleteElement not available — enable Places API (New)");
-
-        const ac = new Ctor({
-          includedPrimaryTypes: ["street_address", "premise", "subpremise"],
-          includedRegionCodes: ["us"],
-        });
-        // Apply our visual class so it matches the rest of the form.
-        if (className) ac.className = className;
-        // Some style overrides via CSS custom properties supported by the element.
-        ac.style.width = "100%";
-
-        // Fired on every keystroke inside the embedded input.
-        inputListener = (e: Event) => {
-          const target = e.target as HTMLInputElement;
-          onTextInputRef.current?.(target.value ?? "");
-        };
-        ac.addEventListener("input", inputListener);
-
-        // Fired when the user picks a suggestion.
-        selectListener = async (rawEvt: Event) => {
-          const evt = rawEvt as GmpSelectEvent;
-          const prediction = evt.placePrediction;
-          if (!prediction) return;
-          const place = prediction.toPlace();
-          await place.fetchFields({ fields: ["formattedAddress", "id"] });
-          if (place.formattedAddress && place.id) {
-            onSelectRef.current({
-              formattedAddress: place.formattedAddress,
-              placeId: place.id,
-            });
-          }
-        };
-        ac.addEventListener("gmp-select", selectListener);
-
-        container.appendChild(ac);
-        element = ac;
-      })
-      .catch((err) => {
-        console.warn("[AddressAutocomplete] Places API unavailable, using plain input:", err.message);
-        fallbackToPlainInput();
-      });
-
+    if (!query || query.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    const ctl = new AbortController();
+    const t = setTimeout(async () => {
+      const r = await fetchSuggestions(query, ctl.signal);
+      setSuggestions(r);
+      setHighlighted(0);
+    }, 250);
     return () => {
-      cancelled = true;
-      if (element) {
-        if (inputListener) element.removeEventListener("input", inputListener);
-        if (selectListener) element.removeEventListener("gmp-select", selectListener);
-        element.remove();
-      }
+      clearTimeout(t);
+      ctl.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
+  // Close dropdown on click outside.
+  useEffect(() => {
+    function onMouseDown(e: MouseEvent) {
+      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
   }, []);
 
-  return <div ref={containerRef} />;
+  function handleSelect(s: Suggestion) {
+    setQuery(s.text);
+    setOpen(false);
+    setSuggestions([]);
+    onSelect({ formattedAddress: s.text, placeId: s.placeId });
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!open || suggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlighted((h) => (h + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlighted((h) => (h - 1 + suggestions.length) % suggestions.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      handleSelect(suggestions[highlighted]);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <input
+        type="text"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          onTextInput?.(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className={className}
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={open && suggestions.length > 0}
+      />
+      {open && suggestions.length > 0 && (
+        <ul className="absolute z-20 mt-1 w-full bg-white border border-line rounded-md shadow-lg max-h-64 overflow-auto">
+          {suggestions.map((s, i) => (
+            <li
+              key={s.placeId}
+              onMouseDown={(e) => {
+                // mousedown beats blur; ensures the click registers before
+                // the input loses focus and the dropdown closes.
+                e.preventDefault();
+                handleSelect(s);
+              }}
+              onMouseEnter={() => setHighlighted(i)}
+              className={`px-3 py-2 cursor-pointer text-sm border-b border-line last:border-b-0 ${
+                i === highlighted ? "bg-bg" : ""
+              }`}
+            >
+              <div className="font-medium text-gray-900">{s.mainText}</div>
+              {s.secondaryText && (
+                <div className="text-xs text-muted">{s.secondaryText}</div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
