@@ -1,8 +1,13 @@
 import type { Estimate } from "@roof/shared";
 import { fmt } from "../lib/format.ts";
+import { staticSatelliteUrl } from "../lib/mapUrl.ts";
 
 export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; satUrl?: string; backHref?: string }) {
   const m = estimate.measurement;
+  // If caller didn't supply a satUrl, try to derive one from lat/lng + Static Maps API.
+  // Returns null if VITE_GOOGLE_MAPS_KEY isn't set or coords are invalid;
+  // the gradient placeholder shows in that case.
+  const resolvedSatUrl = satUrl ?? staticSatelliteUrl(estimate.lat, estimate.lng) ?? undefined;
   return (
     <div className="bg-gradient-to-br from-brand-navy to-brand-primary text-white px-6 py-6 rounded-t-xl">
       <div className="flex justify-between items-start">
@@ -30,7 +35,14 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
           </div>
         </div>
         <div className="h-32 rounded-lg overflow-hidden bg-[repeating-linear-gradient(45deg,#2a4a3a_0_12px,#234135_12px_24px)] relative">
-          {satUrl && <img src={satUrl} alt="" className="w-full h-full object-cover" />}
+          {resolvedSatUrl && (
+            <img
+              src={resolvedSatUrl}
+              alt={`Satellite view of ${estimate.address}`}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          )}
         </div>
       </div>
     </div>
