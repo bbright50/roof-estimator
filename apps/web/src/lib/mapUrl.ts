@@ -21,7 +21,7 @@ export function staticSatelliteUrl(
   if (!KEY) return null;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 
-  const { size = "640x320", zoom = 20, scale = 2 } = opts;
+  const { size = "640x320", zoom = 21, scale = 2 } = opts;
   const params = new URLSearchParams({
     center: `${lat},${lng}`,
     zoom: String(zoom),
