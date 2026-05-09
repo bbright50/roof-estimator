@@ -22,7 +22,10 @@ export function TierCard({ tier, featured, slug }: { tier: Tier; featured: boole
 
       <div className="my-3">
         <div className="text-2xl font-extrabold">{fmt.money(head.total)}</div>
-        <div className="text-[11px] text-muted mt-0.5">{fmt.range(head.range[0], head.range[1])} range</div>
+        <div className="text-[11px] text-muted mt-0.5">
+          {fmt.range(head.range[0], head.range[1])} · ±{Math.round(head.bandPct * 100)}%
+          {head.confidence ? ` ${head.confidence} conf.` : ""}
+        </div>
         {SHOW_RESEARCHED_AVG && tier.spot.estimatedTotal != null && (
           <div className="grid grid-cols-2 text-[11px] mt-2 pt-2 border-t border-dashed border-line">
             <span className="text-muted">Researched avg</span>

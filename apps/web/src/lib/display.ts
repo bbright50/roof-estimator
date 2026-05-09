@@ -41,7 +41,24 @@ export interface HeadlinePrice {
   total: number;
   range: [number, number];
   source: "spot" | "static";
+  /** LLM-reported confidence in the spot extraction; null when fallen back to static. */
+  confidence: "high" | "med" | "low" | null;
+  /** ±N% band width applied to derive the range from total. */
+  bandPct: number;
 }
+
+/**
+ * Maps the LLM-reported spot extraction confidence to a price-band width.
+ * Higher confidence → tighter band.
+ *   high → ±5%   (multiple sources agree within 25%)
+ *   med  → ±8%   (one strong tier-specific source)
+ *   low  → ±10%  (extracted from a generic asphalt range or weak source)
+ */
+const BAND_BY_CONFIDENCE: Record<"high" | "med" | "low", number> = {
+  high: 0.05,
+  med: 0.08,
+  low: 0.10,
+};
 
 /**
  * Returns the price + range to display in the headline UI.
@@ -50,21 +67,28 @@ export interface HeadlinePrice {
  * - When SHOW_RESEARCHED_AVG is true: always return static (the original
  *   research-driven number).
  *
- * Range is derived from spot ±10% when source = "spot", else uses the
- * priceTier engine's existing static range.
+ * Range width:
+ * - Spot path: ±5/8/10% based on the LLM-reported extraction confidence.
+ * - Static fallback: keeps the priceTier engine's existing ±10% range.
  */
 export function headlinePrice(tier: Tier): HeadlinePrice {
   if (!SHOW_RESEARCHED_AVG && tier.spot.estimatedTotal != null) {
     const total = tier.spot.estimatedTotal;
+    const confidence = tier.spot.confidence ?? "low";
+    const bandPct = BAND_BY_CONFIDENCE[confidence];
     return {
       total,
-      range: [Math.round(total * 0.9), Math.round(total * 1.1)],
+      range: [Math.round(total * (1 - bandPct)), Math.round(total * (1 + bandPct))],
       source: "spot",
+      confidence,
+      bandPct,
     };
   }
   return {
     total: tier.totalAvg,
     range: tier.range,
     source: "static",
+    confidence: null,
+    bandPct: 0.10, // static priceTier always uses ±10%
   };
 }

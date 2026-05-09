@@ -36,7 +36,10 @@ export default function TierDetail() {
           <div className="text-[11px] uppercase tracking-wider text-muted">{tier.grade.toUpperCase()}</div>
           <h2 className="text-2xl font-extrabold">{tier.gradeLabel}</h2>
           <div className="text-3xl font-extrabold mt-3 tracking-tight">{fmt.money(head.total)}</div>
-          <div className="text-xs text-muted mt-1">{fmt.range(head.range[0], head.range[1])} · ±10% confidence band</div>
+          <div className="text-xs text-muted mt-1">
+            {fmt.range(head.range[0], head.range[1])} · ±{Math.round(head.bandPct * 100)}%{" "}
+            {head.confidence ? `(${head.confidence} confidence)` : "(modeled estimate)"}
+          </div>
         </div>
 
         <Section title="What you're getting">
