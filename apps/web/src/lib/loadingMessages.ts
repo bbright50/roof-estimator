@@ -8,7 +8,7 @@
  */
 export const LOADING_MESSAGES: string[] = [
   "Did you know that JobNimbus...",
-  "Is looking for a Senior Developer…",
+  "Is looking for a Senior Software Engineer…",
   "Just like the man running the demo…",
   "Yeah, the good looking one…",
   "Who is currently open to new opportunities…",
