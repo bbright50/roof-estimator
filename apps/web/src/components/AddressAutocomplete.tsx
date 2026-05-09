@@ -2,33 +2,30 @@ import { useEffect, useRef } from "react";
 import { loadGoogleMaps } from "../lib/googleMapsLoader.ts";
 
 /**
- * Address input with Google Places Autocomplete attached.
+ * Address input using Google Places Autocomplete (new web-component API).
  *
- * - Restricted to US addresses ("country: 'us'") and "address" type so the
- *   suggestions are real street addresses, not POIs.
- * - When the user picks a suggestion, calls `onSelect` with the canonical
- *   formatted address + place_id. The backend uses `place_id` to fetch the
- *   exact lat/lng — no geocoding ambiguity, no nearby-house mismatch.
- * - Falls back gracefully: if the API fails to load (no key, Places disabled),
- *   the input still works as a plain text field.
+ * Uses google.maps.places.PlaceAutocompleteElement (Places API New) instead
+ * of the legacy google.maps.places.Autocomplete constructor — the legacy one
+ * was locked out of new Cloud projects in March 2025.
+ *
+ * Required APIs (Cloud Console):
+ *   - Maps JavaScript API
+ *   - Places API (New)
+ *
+ * Falls back to a plain text input if the element fails to load (no key,
+ * APIs not enabled, network error).
  */
-interface PlaceLike {
-  formatted_address?: string;
-  place_id?: string;
+
+interface PlacePrediction {
+  toPlace: () => Place;
 }
-interface AutocompleteLike {
-  getPlace: () => PlaceLike;
-  addListener: (event: string, fn: () => void) => { remove: () => void };
+interface Place {
+  formattedAddress?: string;
+  id?: string;
+  fetchFields: (opts: { fields: string[] }) => Promise<void>;
 }
-interface PlacesNamespace {
-  Autocomplete: new (
-    input: HTMLInputElement,
-    opts: {
-      types?: string[];
-      componentRestrictions?: { country: string };
-      fields?: string[];
-    }
-  ) => AutocompleteLike;
+interface GmpSelectEvent extends Event {
+  placePrediction?: PlacePrediction;
 }
 
 export interface AddressSelection {
@@ -37,72 +34,112 @@ export interface AddressSelection {
 }
 
 export function AddressAutocomplete({
-  value,
-  onChange,
   onSelect,
+  onTextInput,
   placeholder,
   className,
 }: {
-  value: string;
-  onChange: (v: string) => void;
+  /** Fired when the user picks a verified suggestion. */
   onSelect: (place: AddressSelection) => void;
+  /** Fired on every keystroke so callers can clear "verified" state when the user keeps typing. */
+  onTextInput?: (raw: string) => void;
   placeholder?: string;
   className?: string;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  // Hold latest onSelect/onChange in refs so we don't have to re-init on every render.
+  const containerRef = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onSelect);
-  const onChangeRef = useRef(onChange);
+  const onTextInputRef = useRef(onTextInput);
   useEffect(() => {
     onSelectRef.current = onSelect;
-    onChangeRef.current = onChange;
-  }, [onSelect, onChange]);
+    onTextInputRef.current = onTextInput;
+  });
 
   useEffect(() => {
-    let listener: { remove: () => void } | undefined;
     let cancelled = false;
+    let element: HTMLElement | null = null;
+    const container = containerRef.current;
+    let inputListener: ((e: Event) => void) | null = null;
+    let selectListener: ((e: Event) => void) | null = null;
+
+    const fallbackToPlainInput = () => {
+      if (cancelled || !container) return;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = placeholder ?? "";
+      if (className) input.className = className;
+      input.autocomplete = "off";
+      input.addEventListener("input", () => onTextInputRef.current?.(input.value));
+      container.appendChild(input);
+      element = input;
+    };
 
     loadGoogleMaps()
-      .then(() => {
-        if (cancelled || !inputRef.current) return;
-        const w = window as unknown as { google?: { maps?: { places?: PlacesNamespace } } };
-        const places = w.google?.maps?.places;
-        if (!places) return;
-        const ac = new places.Autocomplete(inputRef.current, {
-          types: ["address"],
-          componentRestrictions: { country: "us" },
-          fields: ["formatted_address", "place_id"],
+      .then(async () => {
+        if (cancelled || !container) return;
+        const w = window as unknown as {
+          google?: {
+            maps?: {
+              importLibrary?: (name: string) => Promise<{ PlaceAutocompleteElement?: new (opts?: object) => HTMLElement }>;
+            };
+          };
+        };
+        const importLib = w.google?.maps?.importLibrary;
+        if (!importLib) throw new Error("google.maps.importLibrary unavailable");
+        const lib = await importLib("places");
+        if (cancelled || !container) return;
+        const Ctor = lib.PlaceAutocompleteElement;
+        if (!Ctor) throw new Error("PlaceAutocompleteElement not available — enable Places API (New)");
+
+        const ac = new Ctor({
+          includedPrimaryTypes: ["street_address", "premise", "subpremise"],
+          includedRegionCodes: ["us"],
         });
-        listener = ac.addListener("place_changed", () => {
-          const p = ac.getPlace();
-          if (p.formatted_address && p.place_id) {
-            onChangeRef.current(p.formatted_address);
+        // Apply our visual class so it matches the rest of the form.
+        if (className) ac.className = className;
+        // Some style overrides via CSS custom properties supported by the element.
+        ac.style.width = "100%";
+
+        // Fired on every keystroke inside the embedded input.
+        inputListener = (e: Event) => {
+          const target = e.target as HTMLInputElement;
+          onTextInputRef.current?.(target.value ?? "");
+        };
+        ac.addEventListener("input", inputListener);
+
+        // Fired when the user picks a suggestion.
+        selectListener = async (rawEvt: Event) => {
+          const evt = rawEvt as GmpSelectEvent;
+          const prediction = evt.placePrediction;
+          if (!prediction) return;
+          const place = prediction.toPlace();
+          await place.fetchFields({ fields: ["formattedAddress", "id"] });
+          if (place.formattedAddress && place.id) {
             onSelectRef.current({
-              formattedAddress: p.formatted_address,
-              placeId: p.place_id,
+              formattedAddress: place.formattedAddress,
+              placeId: place.id,
             });
           }
-        });
+        };
+        ac.addEventListener("gmp-select", selectListener);
+
+        container.appendChild(ac);
+        element = ac;
       })
       .catch((err) => {
-        // No key, Places disabled, or network error — silently fall back to plain input.
-        console.warn("[AddressAutocomplete] Places API unavailable:", err.message);
+        console.warn("[AddressAutocomplete] Places API unavailable, using plain input:", err.message);
+        fallbackToPlainInput();
       });
 
     return () => {
       cancelled = true;
-      listener?.remove();
+      if (element) {
+        if (inputListener) element.removeEventListener("input", inputListener);
+        if (selectListener) element.removeEventListener("gmp-select", selectListener);
+        element.remove();
+      }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <input
-      ref={inputRef}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={className}
-      autoComplete="off"
-    />
-  );
+  return <div ref={containerRef} />;
 }

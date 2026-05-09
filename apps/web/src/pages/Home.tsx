@@ -17,7 +17,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const nav = useNavigate();
 
-  function handleAddressChange(v: string) {
+  function handleAddressTextInput(v: string) {
     setAddress(v);
     // If user keeps typing after picking a verified address, the placeId no
     // longer matches what's in the input — drop it.
@@ -68,13 +68,14 @@ export default function Home() {
           Property address
           {placeId && <span className="ml-2 text-green-600 font-normal normal-case">✓ verified</span>}
         </label>
-        <AddressAutocomplete
-          value={address}
-          onChange={handleAddressChange}
-          onSelect={handleAddressSelect}
-          placeholder="Start typing your address…"
-          className="mt-2 w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-        />
+        <div className="mt-2">
+          <AddressAutocomplete
+            onSelect={handleAddressSelect}
+            onTextInput={handleAddressTextInput}
+            placeholder="Start typing your address…"
+            className="w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
+          />
+        </div>
 
         <label className="block mt-5 text-xs font-semibold text-muted uppercase tracking-wide">
           {submitting ? "Generating estimate" : "Material"}
