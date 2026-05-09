@@ -14,6 +14,80 @@
 import { PNG } from "pngjs";
 import * as fs from "node:fs";
 import { latLngToPixel, wgs84ToRasterCrs, type Raster } from "./dsm.ts";
+import { CODE_TO_CATEGORY, type EdgeBreakdown } from "./dsm-classify.ts";
+
+const EDGE_COLOR: Record<string, [number, number, number]> = {
+  ridge: [255, 255, 255],
+  hip: [0, 255, 255],
+  valley: [50, 100, 255],
+  rake: [255, 220, 0],
+  eave: [0, 255, 100],
+  "step-flashing": [255, 50, 50],
+  other: [200, 0, 200],
+};
+
+export function renderClassifiedEdgesPng(
+  mask: Raster,
+  labels: Int16Array,
+  edges: EdgeBreakdown,
+  outPath: string,
+): void {
+  const w = mask.width;
+  const h = mask.height;
+  const png = new PNG({ width: w, height: h });
+  // Pass 1: paint segment-colored mask, dimmed.
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = rowOff + x;
+      const o = i * 4;
+      if (!mask.data[i]) {
+        png.data[o] = 14;
+        png.data[o + 1] = 14;
+        png.data[o + 2] = 18;
+        png.data[o + 3] = 255;
+        continue;
+      }
+      const lbl = labels[i];
+      const seg = lbl >= 0 ? SEGMENT_PALETTE[lbl % SEGMENT_PALETTE.length] : [120, 120, 120];
+      // Dim the segment fill so the edges pop.
+      png.data[o] = Math.round(seg[0] * 0.45);
+      png.data[o + 1] = Math.round(seg[1] * 0.45);
+      png.data[o + 2] = Math.round(seg[2] * 0.45);
+      png.data[o + 3] = 255;
+    }
+  }
+  // Pass 2: paint each classified edge by writing the color onto BOTH
+  // adjacent pixels — gives a 2-px-wide line that's easier to read.
+  const paint = (x: number, y: number, color: [number, number, number]) => {
+    if (x < 0 || x >= w || y < 0 || y >= h) return;
+    const o = (y * w + x) * 4;
+    png.data[o] = color[0];
+    png.data[o + 1] = color[1];
+    png.data[o + 2] = color[2];
+    png.data[o + 3] = 255;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const eIdx = (y * w + x) * 2;
+      const eastCode = edges.edgeLabels[eIdx];
+      if (eastCode) {
+        const cat = CODE_TO_CATEGORY[eastCode];
+        const c = EDGE_COLOR[cat];
+        paint(x, y, c);
+        paint(x + 1, y, c);
+      }
+      const southCode = edges.edgeLabels[eIdx + 1];
+      if (southCode) {
+        const cat = CODE_TO_CATEGORY[southCode];
+        const c = EDGE_COLOR[cat];
+        paint(x, y, c);
+        paint(x, y + 1, c);
+      }
+    }
+  }
+  fs.writeFileSync(outPath, PNG.sync.write(png));
+}
 
 export interface SegmentSeed {
   /** Index in the original buildingInsights segment array. */

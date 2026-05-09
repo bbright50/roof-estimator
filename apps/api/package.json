@@ -3,11 +3,11 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "dev": "bun run --hot src/server.ts",
+    "dev": "bun run --hot --env-file=../../.env src/server.ts",
     "build": "bun build src/server.ts --outdir dist --target bun",
-    "start": "bun run src/server.ts",
-    "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push"
+    "start": "bun run --env-file=../../.env src/server.ts",
+    "db:generate": "bunx dotenvx run -f ../../.env -- drizzle-kit generate",
+    "db:push": "bunx dotenvx run -f ../../.env -- drizzle-kit push"
   },
   "dependencies": {
     "@roof/llm": "workspace:*",

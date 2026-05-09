@@ -56,6 +56,7 @@ export async function getEstimate(id: string): Promise<Estimate | null> {
               sw: { lat: raw.boundingBox.sw.latitude, lng: raw.boundingBox.sw.longitude },
             }
           : undefined,
+        edgeBreakdown: (row.edgeBreakdown as Estimate["measurement"]["edgeBreakdown"]) ?? null,
       };
     })(),
     tiers: row.tiers as Estimate["tiers"],

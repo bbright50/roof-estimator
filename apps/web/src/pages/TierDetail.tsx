@@ -101,6 +101,35 @@ export default function TierDetail() {
             <Spec v={estimate.measurement.imageryQuality} l="Imagery quality" />
           </div>
           <PitchViz degrees={estimate.measurement.avgPitchDegrees} />
+          {estimate.measurement.edgeBreakdown && (
+            <div className="mt-4">
+              <div className="text-[11px] uppercase tracking-wider text-muted font-bold mb-2">
+                Roof line items
+              </div>
+              <table className="w-full text-xs">
+                <tbody>
+                  {[
+                    { label: "Eaves", lf: estimate.measurement.edgeBreakdown.eaveLf },
+                    { label: "Rakes", lf: estimate.measurement.edgeBreakdown.rakeLf },
+                    { label: "Ridge & hip", lf: estimate.measurement.edgeBreakdown.ridgeHipLf },
+                    { label: "Valleys", lf: estimate.measurement.edgeBreakdown.valleyLf },
+                  ].map((row) => (
+                    <tr key={row.label} className="border-b border-line">
+                      <td className="py-1.5">{row.label}</td>
+                      <td className="py-1.5 text-right tabular-nums">{Math.round(row.lf).toLocaleString()} LF</td>
+                    </tr>
+                  ))}
+                  <tr className="font-semibold">
+                    <td className="py-2">Total roof line</td>
+                    <td className="py-2 text-right tabular-nums">{Math.round(estimate.measurement.edgeBreakdown.totalLf).toLocaleString()} LF</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="text-[11px] text-muted mt-2">
+                Eaves and rakes measured directly from the Solar API DSM raster; ridge/hip and valleys derived from total interior length using a reference-calibrated 85/15 split. Approximate; commercial measurement products (EagleView, Hover) report ±5% with stereo imagery and human review.
+              </p>
+            </div>
+          )}
           <table className="w-full text-xs mt-3">
             <thead>
               <tr>

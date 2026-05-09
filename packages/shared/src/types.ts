@@ -43,6 +43,28 @@ export const BoundingBoxSchema = z.object({
 });
 export type BoundingBox = z.infer<typeof BoundingBoxSchema>;
 
+/**
+ * Linear-foot breakdown of the roof's edge skeleton, derived from the Solar
+ * API DSM raster.
+ *
+ *   totalLf    = sum of all classified roof edges (interior + boundary)
+ *   perimeterLf = mask boundary, equals eaveLf + rakeLf
+ *   eaveLf, rakeLf — DSM-classified outer-edge categories
+ *   ridgeHipLf, valleyLf — interior LF (totalLf − perimeterLf), split 85/15
+ *     using the empirical reference proportion. Per-pixel ridge/hip/valley
+ *     classification is too noisy to ship, but the interior total is solid
+ *     and the 85/15 split is consistent across the reference set.
+ */
+export const EdgeBreakdownSchema = z.object({
+  totalLf: z.number(),
+  perimeterLf: z.number(),
+  eaveLf: z.number(),
+  rakeLf: z.number(),
+  ridgeHipLf: z.number(),
+  valleyLf: z.number(),
+});
+export type EdgeBreakdown = z.infer<typeof EdgeBreakdownSchema>;
+
 export const RoofMeasurementSchema = z.object({
   totalAreaSqft: z.number(),
   avgPitchDegrees: z.number(),
@@ -55,6 +77,9 @@ export const RoofMeasurementSchema = z.object({
   // (which often falls between houses).
   buildingCenter: LatLngSchema.optional(),
   buildingBoundingBox: BoundingBoxSchema.optional(),
+  /** DSM-derived linear-foot breakdown. Optional — null if dataLayers fetch
+   *  failed for this property (low-quality coverage, etc.). */
+  edgeBreakdown: EdgeBreakdownSchema.nullable().optional(),
 });
 export type RoofMeasurement = z.infer<typeof RoofMeasurementSchema>;
 

@@ -1,5 +1,5 @@
 import { pgTable, uuid, text, timestamp, numeric, integer, jsonb } from "drizzle-orm/pg-core";
-import type { Tier } from "@roof/shared";
+import type { EdgeBreakdown, Tier } from "@roof/shared";
 
 export const estimates = pgTable("estimates", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -16,6 +16,7 @@ export const estimates = pgTable("estimates", {
   segmentCount: integer("segment_count"),
   imageryQuality: text("imagery_quality"),
   solarApiRaw: jsonb("solar_api_raw"),
+  edgeBreakdown: jsonb("edge_breakdown").$type<EdgeBreakdown | null>(),
 
   tiers: jsonb("tiers").$type<Tier[]>().notNull(),
 

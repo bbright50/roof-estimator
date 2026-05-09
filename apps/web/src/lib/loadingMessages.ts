@@ -20,4 +20,4 @@ export const LOADING_MESSAGES: string[] = [
 ];
 
 /** Time between message changes, in ms. */
-export const LOADING_MESSAGE_INTERVAL_MS = 3000;
+export const LOADING_MESSAGE_INTERVAL_MS = 1800;

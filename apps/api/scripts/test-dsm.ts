@@ -19,9 +19,12 @@ import {
   labelByVoronoi,
   maskArea,
   maskPerimeter,
+  renderClassifiedEdgesPng,
   renderSegmentsPng,
   type SegmentSeed,
 } from "../src/services/dsm-edges.ts";
+import { classifyEdges, EDGE_CATEGORIES, localDownhillAzimuth } from "../src/services/dsm-classify.ts";
+import { heuristicEdges, hybridEdges } from "../src/services/heuristic-edges.ts";
 
 interface BuildingInsightsRaw {
   solarPotential?: {
@@ -33,6 +36,8 @@ interface BuildingInsightsRaw {
     }>;
   };
 }
+
+const M2_TO_SQFT = 10.7639;
 
 const id = process.argv[2];
 if (!id) {
@@ -67,13 +72,16 @@ console.log(`Fetching dataLayers...`);
 const layers = await fetchDataLayers(lat, lng, 50, "HIGH");
 console.log(`  imageryQuality: ${layers.imageryQuality ?? "(missing)"}`);
 console.log(`  imageryDate:    ${layers.imageryDate ? `${layers.imageryDate.year}-${layers.imageryDate.month}` : "(missing)"}`);
-if (!layers.maskUrl) {
-  console.error("dataLayers response had no maskUrl");
+if (!layers.maskUrl || !layers.dsmUrl) {
+  console.error("dataLayers response missing maskUrl or dsmUrl");
   process.exit(1);
 }
 
-console.log(`Fetching mask raster...`);
-const fullMask = await fetchRaster(withKey(layers.maskUrl));
+console.log(`Fetching mask + DSM rasters...`);
+const [fullMask, dsm] = await Promise.all([
+  fetchRaster(withKey(layers.maskUrl)),
+  fetchRaster(withKey(layers.dsmUrl)),
+]);
 console.log(`  Raster: ${fullMask.width} × ${fullMask.height}px @ ${fullMask.groundMpp.toFixed(3)} m/px — EPSG:${fullMask.epsg}`);
 const fullArea = maskArea(fullMask);
 console.log(`  Mask covers ${fullArea.pixelCount.toLocaleString()} px (${fullArea.sqFeet.toFixed(0)} sqft) — includes neighbors`);
@@ -92,9 +100,42 @@ console.log(`  Roof area:      ${area.sqFeet.toFixed(0)} sqft (${area.sqMeters.t
 console.log(`  Edge count:     ${perim.pixelEdgeCount.toLocaleString()}`);
 console.log(`  Perimeter:      ${perim.perimeterFeet.toFixed(0)} LF (${perim.perimeterMeters.toFixed(0)} m)`);
 
-const outPath = `/tmp/dsm-${id.slice(0, 8)}.png`;
-renderSegmentsPng(mask, labels, outPath, { highlightBoundary: true });
-console.log(`Debug PNG → ${outPath}`);
+console.log(`\nClassifying edges...`);
+const localAzimuth = localDownhillAzimuth(dsm, mask);
+const edges = classifyEdges(mask, dsm, labels, seeds, { localAzimuth });
+console.log(`  ${"Category".padEnd(16)} ${"px-edges".padStart(10)} ${"LF".padStart(8)}`);
+for (const cat of EDGE_CATEGORIES) {
+  console.log(
+    `  ${cat.padEnd(16)} ${String(edges.pixelEdgeCount[cat]).padStart(10)} ${edges.feet[cat].toFixed(0).padStart(8)}`,
+  );
+}
+console.log(`  ${"TOTAL".padEnd(16)} ${"".padStart(10)} ${edges.totalFeet.toFixed(0).padStart(8)}`);
+
+const heuristicSegs = segs.map((s) => ({
+  areaSqft: s.stats.areaMeters2 * M2_TO_SQFT,
+  pitchDegrees: s.pitchDegrees,
+}));
+const heuristic = heuristicEdges(heuristicSegs);
+const hybrid = hybridEdges(heuristicSegs, perim.perimeterFeet);
+
+console.log(`\nMethod comparison (LF):`);
+console.log(`  ${"Category".padEnd(12)} ${"DSM".padStart(7)} ${"Heuristic".padStart(10)} ${"Hybrid".padStart(8)}`);
+const dsmRH = edges.feet.ridge + edges.feet.hip;
+const dsmTotal = dsmRH + edges.feet.valley + edges.feet.rake + edges.feet.eave;
+console.log(`  ${"ridge+hip".padEnd(12)} ${dsmRH.toFixed(0).padStart(7)} ${heuristic.ridgeHip.toFixed(0).padStart(10)} ${hybrid.ridgeHip.toFixed(0).padStart(8)}`);
+console.log(`  ${"valley".padEnd(12)} ${edges.feet.valley.toFixed(0).padStart(7)} ${heuristic.valley.toFixed(0).padStart(10)} ${hybrid.valley.toFixed(0).padStart(8)}`);
+console.log(`  ${"rake".padEnd(12)} ${edges.feet.rake.toFixed(0).padStart(7)} ${heuristic.rake.toFixed(0).padStart(10)} ${hybrid.rake.toFixed(0).padStart(8)}`);
+console.log(`  ${"eave".padEnd(12)} ${edges.feet.eave.toFixed(0).padStart(7)} ${heuristic.eave.toFixed(0).padStart(10)} ${hybrid.eave.toFixed(0).padStart(8)}`);
+console.log(`  ${"perimeter".padEnd(12)} ${perim.perimeterFeet.toFixed(0).padStart(7)} ${heuristic.perimeter.toFixed(0).padStart(10)} ${hybrid.perimeter.toFixed(0).padStart(8)}`);
+console.log(`  ${"TOTAL".padEnd(12)} ${dsmTotal.toFixed(0).padStart(7)} ${heuristic.total.toFixed(0).padStart(10)} ${hybrid.total.toFixed(0).padStart(8)}`);
+
+const segPath = `/tmp/dsm-${id.slice(0, 8)}.png`;
+const edgePath = `/tmp/dsm-${id.slice(0, 8)}-edges.png`;
+renderSegmentsPng(mask, labels, segPath, { highlightBoundary: true });
+renderClassifiedEdgesPng(mask, labels, edges, edgePath);
+console.log(`\nDebug PNGs:`);
+console.log(`  Segments → ${segPath}`);
+console.log(`  Edges    → ${edgePath}`);
 const t1 = performance.now();
 console.log(`Total: ${((t1 - t0) / 1000).toFixed(1)}s`);
 
