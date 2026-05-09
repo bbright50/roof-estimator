@@ -13,4 +13,4 @@ WORKDIR /app
 COPY --from=build /app/apps/web/dist ./dist
 RUN bun add -g serve
 EXPOSE 4173
-CMD ["bunx", "serve", "-s", "dist", "-l", "4173"]
+CMD bunx serve -s dist -l ${PORT:-4173}

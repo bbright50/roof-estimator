@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.env
+.env.*
+.superpowers
+docs
+.claude
+*.log
+.DS_Store
