@@ -196,8 +196,6 @@ export default function TierDetail() {
             Slug: /e/{estimate.id}/{tier.grade}
             <br />
             Generated: {new Date(estimate.generatedAt).toLocaleString()}
-            <br />
-            LLM provider: {estimate.llmProvider}
           </div>
         </div>
       </div>

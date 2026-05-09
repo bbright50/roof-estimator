@@ -51,8 +51,7 @@ export default function Comparison() {
               Pricing from live web market search across local roofing sources, with LLM extraction of typical
               installed cost per square foot for this material grade in your area. Range is ±10% confidence band.
             </>
-          )}{" "}
-          LLM provider: {estimate.llmProvider}.
+          )}
         </div>
       </div>
     </div>
