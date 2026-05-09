@@ -2,20 +2,41 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Material } from "@roof/shared";
 import { MaterialPicker } from "../components/MaterialPicker.tsx";
+import { AddressAutocomplete, type AddressSelection } from "../components/AddressAutocomplete.tsx";
 import { createEstimate } from "../lib/api.ts";
 
 export default function Home() {
   const [address, setAddress] = useState("");
+  // Set by Places Autocomplete when the user picks a verified suggestion.
+  // Cleared if the user keeps typing afterward (i.e. they edited away from
+  // the verified value, so we shouldn't claim it's still verified).
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [material, setMaterial] = useState<Material | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nav = useNavigate();
 
+  function handleAddressChange(v: string) {
+    setAddress(v);
+    // If user keeps typing after picking a verified address, the placeId no
+    // longer matches what's in the input — drop it.
+    if (placeId) setPlaceId(null);
+  }
+
+  function handleAddressSelect(p: AddressSelection) {
+    setAddress(p.formattedAddress);
+    setPlaceId(p.placeId);
+  }
+
   async function submit() {
     if (!address || !material) return;
     setSubmitting(true);
     setError(null);
-    const r = await createEstimate({ address, material });
+    const r = await createEstimate({
+      address,
+      material,
+      ...(placeId ? { placeId } : {}),
+    });
     setSubmitting(false);
     if ("error" in r) {
       const msg =
@@ -42,11 +63,15 @@ export default function Home() {
         <h1 className="text-xl font-bold">Generate a roof estimate</h1>
         <p className="text-sm text-muted mt-1">Enter the property address and pick a material.</p>
 
-        <label className="block mt-5 text-xs font-semibold text-muted uppercase tracking-wide">Property address</label>
-        <input
+        <label className="block mt-5 text-xs font-semibold text-muted uppercase tracking-wide">
+          Property address
+          {placeId && <span className="ml-2 text-green-600 font-normal normal-case">✓ verified</span>}
+        </label>
+        <AddressAutocomplete
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder="123 Main St, Austin, TX 78704"
+          onChange={handleAddressChange}
+          onSelect={handleAddressSelect}
+          placeholder="Start typing your address…"
           className="mt-2 w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
         />
 
