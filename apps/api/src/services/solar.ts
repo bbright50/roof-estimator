@@ -10,6 +10,11 @@ interface RoofSegmentStats {
 interface BuildingInsightsResponse {
   imageryQuality?: "HIGH" | "MEDIUM" | "LOW";
   imageryDate?: { year: number; month: number; day?: number };
+  center?: { latitude: number; longitude: number };
+  boundingBox?: {
+    ne: { latitude: number; longitude: number };
+    sw: { latitude: number; longitude: number };
+  };
   solarPotential?: {
     wholeRoofStats?: { areaMeters2: number };
     roofSegmentStats?: RoofSegmentStats[];
@@ -63,6 +68,16 @@ export async function buildingInsights(
     imageryDate = `${yyyy}-${mm}-${dd}T00:00:00Z`;
   }
 
+  const buildingCenter = body.center
+    ? { lat: body.center.latitude, lng: body.center.longitude }
+    : undefined;
+  const buildingBoundingBox = body.boundingBox
+    ? {
+        ne: { lat: body.boundingBox.ne.latitude, lng: body.boundingBox.ne.longitude },
+        sw: { lat: body.boundingBox.sw.latitude, lng: body.boundingBox.sw.longitude },
+      }
+    : undefined;
+
   return {
     measurement: {
       totalAreaSqft,
@@ -70,6 +85,8 @@ export async function buildingInsights(
       segments,
       imageryQuality: body.imageryQuality ?? "MEDIUM",
       imageryDate,
+      buildingCenter,
+      buildingBoundingBox,
     },
     raw: body,
   };

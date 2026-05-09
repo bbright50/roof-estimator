@@ -32,16 +32,32 @@ export async function getEstimate(id: string): Promise<Estimate | null> {
     lat: Number(row.lat),
     lng: Number(row.lng),
     material: row.material as Estimate["material"],
-    measurement: {
-      totalAreaSqft: Number(row.roofAreaSqft),
-      avgPitchDegrees: Number(row.avgPitchDegrees),
-      segments: ((row.solarApiRaw as { solarPotential?: { roofSegmentStats?: Array<{ pitchDegrees: number; azimuthDegrees: number; stats: { areaMeters2: number } }> } })?.solarPotential?.roofSegmentStats ?? []).map((s) => ({
-        areaSqft: s.stats.areaMeters2 * 10.7639,
-        pitchDegrees: s.pitchDegrees,
-        azimuthDegrees: s.azimuthDegrees,
-      })),
-      imageryQuality: row.imageryQuality as "HIGH" | "MEDIUM" | "LOW",
-    },
+    measurement: (() => {
+      const raw = row.solarApiRaw as {
+        solarPotential?: { roofSegmentStats?: Array<{ pitchDegrees: number; azimuthDegrees: number; stats: { areaMeters2: number } }> };
+        center?: { latitude: number; longitude: number };
+        boundingBox?: { ne: { latitude: number; longitude: number }; sw: { latitude: number; longitude: number } };
+      };
+      return {
+        totalAreaSqft: Number(row.roofAreaSqft),
+        avgPitchDegrees: Number(row.avgPitchDegrees),
+        segments: (raw?.solarPotential?.roofSegmentStats ?? []).map((s) => ({
+          areaSqft: s.stats.areaMeters2 * 10.7639,
+          pitchDegrees: s.pitchDegrees,
+          azimuthDegrees: s.azimuthDegrees,
+        })),
+        imageryQuality: row.imageryQuality as "HIGH" | "MEDIUM" | "LOW",
+        buildingCenter: raw?.center
+          ? { lat: raw.center.latitude, lng: raw.center.longitude }
+          : undefined,
+        buildingBoundingBox: raw?.boundingBox
+          ? {
+              ne: { lat: raw.boundingBox.ne.latitude, lng: raw.boundingBox.ne.longitude },
+              sw: { lat: raw.boundingBox.sw.latitude, lng: raw.boundingBox.sw.longitude },
+            }
+          : undefined,
+      };
+    })(),
     tiers: row.tiers as Estimate["tiers"],
     pricingTableVersion: row.pricingTableVersion as string,
     llmProvider: row.llmProvider as string,

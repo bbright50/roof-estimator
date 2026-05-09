@@ -1,13 +1,17 @@
 import type { Estimate } from "@roof/shared";
 import { fmt } from "../lib/format.ts";
-import { staticSatelliteUrl } from "../lib/mapUrl.ts";
+import { framedSatelliteUrl } from "../lib/mapUrl.ts";
 
 export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; satUrl?: string; backHref?: string }) {
   const m = estimate.measurement;
-  // If caller didn't supply a satUrl, try to derive one from lat/lng + Static Maps API.
-  // Returns null if VITE_GOOGLE_MAPS_KEY isn't set or coords are invalid;
-  // the gradient placeholder shows in that case.
-  const resolvedSatUrl = satUrl ?? staticSatelliteUrl(estimate.lat, estimate.lng) ?? undefined;
+  // Frame the satellite shot tightly on the actual building. Solar API gives us
+  // the exact bounding box and centroid; we use those to pick the zoom that
+  // makes the building fill ~60% of the frame. Falls back to the geocoded
+  // address + a fixed zoom when bbox isn't available.
+  const resolvedSatUrl =
+    satUrl ??
+    framedSatelliteUrl(m.buildingBoundingBox, estimate.lat, estimate.lng, { fillFactor: 0.6 }) ??
+    undefined;
   return (
     <div className="bg-gradient-to-br from-brand-navy to-brand-primary text-white px-6 py-6 rounded-t-xl">
       <div className="flex justify-between items-start">
@@ -24,7 +28,7 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
         )}
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4 mt-4 items-end">
+      <div className="grid sm:grid-cols-2 gap-4 mt-4 items-start">
         <div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
             <Stat v={fmt.sqft(m.totalAreaSqft)} l="Total roof area" />
@@ -34,12 +38,16 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
             <Stat v={m.imageryQuality} l="Imagery" />
           </div>
         </div>
-        <div className="h-32 rounded-lg overflow-hidden bg-[repeating-linear-gradient(45deg,#2a4a3a_0_12px,#234135_12px_24px)] relative">
+        {/* Container takes the image's native 2:1 aspect (matches the size param
+            we request from Static Maps), so the satellite shot displays in full
+            with no cropping. The container's height adjusts to whatever its width
+            allows. */}
+        <div className="aspect-[2/1] rounded-lg overflow-hidden bg-[repeating-linear-gradient(45deg,#2a4a3a_0_12px,#234135_12px_24px)] relative">
           {resolvedSatUrl && (
             <img
               src={resolvedSatUrl}
               alt={`Satellite view of ${estimate.address}`}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
               loading="lazy"
             />
           )}

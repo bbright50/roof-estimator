@@ -31,6 +31,18 @@ export const SegmentSchema = z.object({
 });
 export type Segment = z.infer<typeof SegmentSchema>;
 
+export const LatLngSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+export type LatLng = z.infer<typeof LatLngSchema>;
+
+export const BoundingBoxSchema = z.object({
+  ne: LatLngSchema,
+  sw: LatLngSchema,
+});
+export type BoundingBox = z.infer<typeof BoundingBoxSchema>;
+
 export const RoofMeasurementSchema = z.object({
   totalAreaSqft: z.number(),
   avgPitchDegrees: z.number(),
@@ -38,6 +50,11 @@ export const RoofMeasurementSchema = z.object({
   // matches Google Solar API ImageryQuality enum (uppercase)
   imageryQuality: z.enum(["HIGH", "MEDIUM", "LOW"]),
   imageryDate: z.string().datetime().optional(),
+  // Solar API building geometry — used by the FE to frame the satellite image
+  // tightly on the actual building rather than the geocoded street address
+  // (which often falls between houses).
+  buildingCenter: LatLngSchema.optional(),
+  buildingBoundingBox: BoundingBoxSchema.optional(),
 });
 export type RoofMeasurement = z.infer<typeof RoofMeasurementSchema>;
 
