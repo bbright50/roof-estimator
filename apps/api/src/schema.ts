@@ -1,4 +1,5 @@
 import { pgTable, uuid, text, timestamp, numeric, integer, jsonb } from "drizzle-orm/pg-core";
+import type { Tier } from "@roof/shared";
 
 export const estimates = pgTable("estimates", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -16,7 +17,7 @@ export const estimates = pgTable("estimates", {
   imageryQuality: text("imagery_quality"),
   solarApiRaw: jsonb("solar_api_raw"),
 
-  tiers: jsonb("tiers").notNull(),
+  tiers: jsonb("tiers").$type<Tier[]>().notNull(),
 
   pricingTableVersion: text("pricing_table_version"),
   llmProvider: text("llm_provider"),
