@@ -18,16 +18,16 @@ export type EstimateInput = z.infer<typeof EstimateInputSchema>;
 export const GeocodeCandidateSchema = z.object({
   formattedAddress: z.string(),
   placeId: z.string(),
-  lat: z.number(),
-  lng: z.number(),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
   types: z.array(z.string()).default([]),
 });
 export type GeocodeCandidate = z.infer<typeof GeocodeCandidateSchema>;
 
 export const SegmentSchema = z.object({
-  areaSqft: z.number(),
-  pitchDegrees: z.number(),
-  azimuthDegrees: z.number(),
+  areaSqft: z.number().nonnegative(),
+  pitchDegrees: z.number().min(0).max(90),
+  azimuthDegrees: z.number().min(0).max(360),
 });
 export type Segment = z.infer<typeof SegmentSchema>;
 
@@ -35,8 +35,9 @@ export const RoofMeasurementSchema = z.object({
   totalAreaSqft: z.number(),
   avgPitchDegrees: z.number(),
   segments: z.array(SegmentSchema),
+  // matches Google Solar API ImageryQuality enum (uppercase)
   imageryQuality: z.enum(["HIGH", "MEDIUM", "LOW"]),
-  imageryDate: z.string().optional(),
+  imageryDate: z.string().datetime().optional(),
 });
 export type RoofMeasurement = z.infer<typeof RoofMeasurementSchema>;
 
@@ -44,7 +45,7 @@ export const LineItemSchema = z.object({
   category: z.enum(["materials", "labor", "disposal", "permits", "adjustments", "margin"]),
   label: z.string(),
   qty: z.number().nullable(),
-  unit: z.string(),
+  unit: z.enum(["sq", "lf", "ea", "—"]),
   unitCost: z.number().nullable(),
   subtotal: z.number(),
   source: z.string(),
@@ -62,14 +63,16 @@ export const TierSpotSchema = z.object({
   perSqft: z.number().nullable(),
   estimatedTotal: z.number().nullable(),
   confidence: z.enum(["low", "med", "high"]).nullable(),
-  sourceUrls: z.array(z.string()).default([]),
+  sourceUrls: z.array(z.string().url()).default([]),
   rejectedReason: z.string().nullable().default(null),
 });
 export type TierSpot = z.infer<typeof TierSpotSchema>;
 
 export const TierSpecsSchema = z.object({
   productExamples: z.array(z.string()),
-  lifespanYearsRange: z.tuple([z.number(), z.number()]),
+  lifespanYearsRange: z
+    .tuple([z.number(), z.number()])
+    .refine(([a, b]) => a <= b, "lifespan range must be ascending"),
   warrantyYears: z.number(),
   windRatingMph: z.number(),
   colorOptionsCount: z.number(),
@@ -80,7 +83,9 @@ export const TierSchema = z.object({
   grade: GradeSchema,
   gradeLabel: z.string(),
   totalAvg: z.number(),
-  range: z.tuple([z.number(), z.number()]),
+  range: z
+    .tuple([z.number(), z.number()])
+    .refine(([a, b]) => a <= b, "range must be ascending"),
   lineItems: z.array(LineItemSchema),
   breakdown: z.object({
     matBase: z.number(),
@@ -98,17 +103,17 @@ export type Tier = z.infer<typeof TierSchema>;
 
 export const EstimateSchema = z.object({
   id: z.string().uuid(),
-  createdAt: z.string(),
+  createdAt: z.string().datetime(),
   address: z.string(),
   placeId: z.string().nullable(),
-  lat: z.number(),
-  lng: z.number(),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
   material: MaterialSchema,
   measurement: RoofMeasurementSchema,
   tiers: z.array(TierSchema).length(3),
   pricingTableVersion: z.string(),
   llmProvider: z.string(),
-  generatedAt: z.string(),
+  generatedAt: z.string().datetime(),
 });
 export type Estimate = z.infer<typeof EstimateSchema>;
 
