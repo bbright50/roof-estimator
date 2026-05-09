@@ -1,21 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOADING_MESSAGES, LOADING_MESSAGE_INTERVAL_MS } from "../lib/loadingMessages.ts";
 
 /**
  * Shown in place of the material picker while createEstimate() is in flight.
- * Cycles through LOADING_MESSAGES with a soft fade between each.
+ * Cycles through LOADING_MESSAGES IN ORDER from index 0, with a soft fade
+ * between each. Once the last message has been displayed for one full
+ * interval, fires onCycleComplete and stops cycling (sticks on the last
+ * message so the screen doesn't go blank).
+ *
+ * The caller (Home.tsx) gates navigation on this completion signal so the
+ * full message sequence is guaranteed to play even if the API responds early.
  */
-export function SubmittingLoader() {
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * LOADING_MESSAGES.length));
+export function SubmittingLoader({ onCycleComplete }: { onCycleComplete?: () => void } = {}) {
+  const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(true);
+  // Hold the latest callback in a ref so changes don't restart the timer.
+  const cbRef = useRef(onCycleComplete);
+  cbRef.current = onCycleComplete;
 
   useEffect(() => {
-    if (LOADING_MESSAGES.length <= 1) return;
+    if (LOADING_MESSAGES.length <= 1) {
+      cbRef.current?.();
+      return;
+    }
     const id = setInterval(() => {
-      // Fade out, swap, fade in.
       setVisible(false);
       setTimeout(() => {
-        setIdx((i) => (i + 1) % LOADING_MESSAGES.length);
+        setIdx((i) => {
+          const next = i + 1;
+          if (next >= LOADING_MESSAGES.length) {
+            // Reached the end: signal completion and stop cycling.
+            // Stay on the last message so the screen never goes blank.
+            cbRef.current?.();
+            clearInterval(id);
+            return i;
+          }
+          return next;
+        });
         setVisible(true);
       }, 250);
     }, LOADING_MESSAGE_INTERVAL_MS);

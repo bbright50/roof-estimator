@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Material } from "@roof/shared";
 import { MaterialPicker } from "../components/MaterialPicker.tsx";
@@ -15,6 +15,9 @@ export default function Home() {
   const [material, setMaterial] = useState<Material | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Resolved by SubmittingLoader once the message cycle finishes — submit()
+  // awaits this alongside the API call so the full message sequence always plays.
+  const cycleResolverRef = useRef<(() => void) | null>(null);
   const nav = useNavigate();
 
   function handleAddressTextInput(v: string) {
@@ -33,11 +36,18 @@ export default function Home() {
     if (!address || !material) return;
     setSubmitting(true);
     setError(null);
-    const r = await createEstimate({
+
+    // Don't navigate until BOTH the API call and the loader's cycle finish.
+    // The loader resolves cyclePromise from its onCycleComplete callback.
+    const cyclePromise = new Promise<void>((resolve) => {
+      cycleResolverRef.current = resolve;
+    });
+    const apiPromise = createEstimate({
       address,
       material,
       ...(placeId ? { placeId } : {}),
     });
+    const [r] = await Promise.all([apiPromise, cyclePromise]);
     setSubmitting(false);
     if ("error" in r) {
       const msg =
@@ -82,7 +92,7 @@ export default function Home() {
         </label>
         <div className="mt-2">
           {submitting ? (
-            <SubmittingLoader />
+            <SubmittingLoader onCycleComplete={() => cycleResolverRef.current?.()} />
           ) : (
             <MaterialPicker value={material} onChange={setMaterial} />
           )}
