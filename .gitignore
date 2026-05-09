@@ -1,0 +1,17 @@
+# Visual companion working files (brainstorming mockups + state)
+.superpowers/
+
+# Node / Bun
+node_modules/
+.bun/
+dist/
+build/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Misc
+.DS_Store
+*.log
