@@ -13,7 +13,10 @@ export async function createEstimate(input: EstimateInput): Promise<CreateEstima
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (res.status === 422) return { error: "no_solar_coverage" };
+  if (res.status === 422) {
+    const body = (await res.json()) as { error?: string };
+    return { error: body.error ?? "no_solar_coverage" };
+  }
   return (await res.json()) as CreateEstimateResponse;
 }
 

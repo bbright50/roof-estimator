@@ -28,7 +28,13 @@ export default function Resolve() {
     const r = await createEstimate({ address: c.formattedAddress, placeId: c.placeId, material });
     setSubmitting(null);
     if ("error" in r) {
-      setError(r.error === "no_solar_coverage" ? "Solar imagery isn't available for that address." : "Something went wrong.");
+      const msg =
+        r.error === "no_solar_coverage"
+          ? "Roof imagery isn't available for that address. Try another US address."
+          : r.error === "address_not_found"
+          ? "We couldn't find that address. Check spelling and try again."
+          : "Something went wrong. Please try again.";
+      setError(msg);
       return;
     }
     if (r.status === "ok") nav(`/pipeline/${r.id}`);

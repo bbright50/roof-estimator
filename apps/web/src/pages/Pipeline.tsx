@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { streamPipeline } from "../lib/api.ts";
+import { getEstimate, streamPipeline } from "../lib/api.ts";
 
 const STEPS = [
   { key: "geocode", label: "Locating roof" },
@@ -17,6 +17,22 @@ export default function Pipeline() {
 
   useEffect(() => {
     if (!id) return;
+
+    // Check if estimate is already complete (POST is synchronous; work may be done by the time we mount).
+    getEstimate(id).then((e) => {
+      if (e) {
+        // Mark all steps as done for the brief flash before redirect
+        setDone({
+          geocode: "done",
+          measure: "done",
+          price: "done",
+          spot: "done",
+          narrative: "done",
+        });
+        setTimeout(() => nav(`/e/${id}`), 400);
+      }
+    });
+
     const stop = streamPipeline(id, (e) => {
       setDone((d) => ({ ...d, [e.step]: e.status as "start" | "done" | "error" }));
       if (e.step === "narrative" && e.status === "done") {

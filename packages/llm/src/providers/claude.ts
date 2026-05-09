@@ -41,7 +41,10 @@ export class ClaudeProvider implements LlmProvider {
     const textBlocks = message.content.filter((b) => b.type === "text") as Array<{ type: "text"; text: string }>;
     const text = textBlocks.map((b) => b.text).join("\n").trim();
     try {
-      const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+      let cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+      const first = cleaned.indexOf("{");
+      const last = cleaned.lastIndexOf("}");
+      if (first >= 0 && last > first) cleaned = cleaned.slice(first, last + 1);
       const obj = JSON.parse(cleaned);
       const perSqft = typeof obj.perSqft === "number" ? obj.perSqft : null;
       const confidence: "low" | "med" | "high" = ["low", "med", "high"].includes(obj.confidence) ? obj.confidence : "low";

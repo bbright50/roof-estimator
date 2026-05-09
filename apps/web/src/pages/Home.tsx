@@ -18,7 +18,13 @@ export default function Home() {
     const r = await createEstimate({ address, material });
     setSubmitting(false);
     if ("error" in r) {
-      setError(r.error === "no_solar_coverage" ? "Roof imagery isn't available for that address. Try another US address." : "Something went wrong.");
+      const msg =
+        r.error === "no_solar_coverage"
+          ? "Roof imagery isn't available for that address. Try another US address."
+          : r.error === "address_not_found"
+          ? "We couldn't find that address. Check spelling and try again."
+          : "Something went wrong. Please try again.";
+      setError(msg);
       return;
     }
     if (r.status === "ambiguous") {

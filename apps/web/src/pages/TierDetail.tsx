@@ -14,11 +14,13 @@ import { fmt } from "../lib/format.ts";
 export default function TierDetail() {
   const { id, grade } = useParams<{ id: string; grade: Grade }>();
   const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
-    getEstimate(id).then((e) => setEstimate(e));
+    getEstimate(id).then((e) => (e ? setEstimate(e) : setError("Estimate not found")));
   }, [id]);
 
+  if (error) return <div className="p-5 text-red-600">{error}</div>;
   if (!estimate) return <div className="p-5 text-muted">Loading…</div>;
   const tier = estimate.tiers.find((t) => t.grade === grade);
   if (!tier) return <div className="p-5 text-red-600">Tier not found.</div>;

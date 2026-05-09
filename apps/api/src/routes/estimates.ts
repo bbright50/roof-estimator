@@ -45,6 +45,9 @@ estimates.post("/api/estimates", async (c) => {
     });
     return c.json({ status: "ok", id, slug: id }, 201);
   } catch (err) {
+    if (err instanceof Error && err.message === "Address not found") {
+      return c.json({ error: "address_not_found" }, 422);
+    }
     if (err instanceof NoSolarCoverageError) return c.json({ error: "no_solar_coverage" }, 422);
     console.error(err);
     return c.json({ error: "pipeline_failed", detail: String(err) }, 500);
