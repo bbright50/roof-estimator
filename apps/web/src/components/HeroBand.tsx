@@ -13,23 +13,25 @@ export function HeroBand({ estimate, satUrl, backHref }: { estimate: Estimate; s
     framedSatelliteUrl(m.buildingBoundingBox, estimate.lat, estimate.lng, { fillFactor: 0.6 }) ??
     undefined;
   return (
-    <div className="bg-gradient-to-br from-brand-navy to-brand-primary text-white px-6 py-6 rounded-t-xl relative">
-      {backHref && (
-        <a
-          href={backHref}
-          className="absolute top-4 right-4 text-blue-200 text-xs border border-white/25 px-3 py-1 rounded-full hover:bg-white/10 whitespace-nowrap z-10"
-        >
-          ← Back to all tiers
-        </a>
-      )}
+    <div className="bg-gradient-to-br from-brand-navy to-brand-primary text-white px-6 py-6 rounded-t-xl">
       <div className="flex gap-6 items-stretch">
         {/* Left column: title at top, stats at bottom — vertically space-between */}
         <div className="flex flex-col justify-between flex-1 min-w-0 gap-4">
-          <div>
-            <div className="text-[11px] uppercase tracking-wider text-blue-200">
-              Roof Replacement Estimate · #{estimate.id.slice(0, 8).toUpperCase()}
+          <div className="flex justify-between items-start gap-3">
+            <div>
+              <div className="text-[11px] uppercase tracking-wider text-blue-200">
+                Roof Replacement Estimate · #{estimate.id.slice(0, 8).toUpperCase()}
+              </div>
+              <div className="text-base text-blue-100 mt-1">{estimate.address}</div>
             </div>
-            <div className="text-base text-blue-100 mt-1">{estimate.address}</div>
+            {backHref && (
+              <a
+                href={backHref}
+                className="text-blue-200 text-xs border border-white/25 px-3 py-1 rounded-full hover:bg-white/10 whitespace-nowrap shrink-0"
+              >
+                ← Back to all tiers
+              </a>
+            )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
             <Stat v={fmt.sqft(m.totalAreaSqft)} l="Total roof area" />
