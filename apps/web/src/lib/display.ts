@@ -1,4 +1,4 @@
-import type { Tier } from "@roof/shared";
+import type { LineItem, Tier } from "@roof/shared";
 
 /**
  * Display flag — controls whether the researched-avg static price is shown
@@ -90,5 +90,85 @@ export function headlinePrice(tier: Tier): HeadlinePrice {
     source: "static",
     confidence: null,
     bandPct: 0.10, // static priceTier always uses ±10%
+  };
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Line-item rebasing: researched %s applied to live spot price.
+ *
+ * Two independent steps, kept as separate functions so each can be reasoned
+ * about in isolation:
+ *
+ *   1. researchedAllocations(tier)
+ *      Compute the researched grand total by summing line-item subtotals,
+ *      then return each line item paired with its share of that total
+ *      (pct ∈ [0, 1]). Shares sum to exactly 1.
+ *
+ *   2. applyAllocationsToTotal(allocations, newTotal)
+ *      Take those shares × any new total (the live spot price) to produce
+ *      a parallel set of line items that sums to the new total.
+ *
+ * displayLineItems() composes them for the TierDetail view.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export interface LineItemAllocation {
+  item: LineItem;
+  /** Share of the researched grand total this line item represents (0..1). */
+  pct: number;
+}
+
+/** Step 1: researched line items + each one's % of the researched total. */
+export function researchedAllocations(tier: Tier): {
+  allocations: LineItemAllocation[];
+  total: number;
+} {
+  const total = tier.lineItems.reduce((s, li) => s + li.subtotal, 0);
+  if (total <= 0) {
+    return { allocations: tier.lineItems.map((item) => ({ item, pct: 0 })), total: 0 };
+  }
+  return {
+    allocations: tier.lineItems.map((item) => ({ item, pct: item.subtotal / total })),
+    total,
+  };
+}
+
+/** Step 2: apply each line item's % to a new total to produce rebased items. */
+export function applyAllocationsToTotal(
+  allocations: LineItemAllocation[],
+  newTotal: number,
+): LineItem[] {
+  return allocations.map(({ item, pct }) => {
+    const newSubtotal = newTotal * pct;
+    const scale = item.subtotal === 0 ? 0 : newSubtotal / item.subtotal;
+    return {
+      ...item,
+      subtotal: newSubtotal,
+      unitCost: item.unitCost == null ? null : item.unitCost * scale,
+    };
+  });
+}
+
+export interface DisplayBreakdown {
+  items: LineItem[];
+  total: number;
+  /** True when items were rebased from researched percentages to the spot total. */
+  rebased: boolean;
+}
+
+/**
+ * Returns the breakdown to render in the cost-breakdown table.
+ * When a spot total exists, line items are rebased: researched %s × spot total.
+ * Otherwise, the original researched line items are returned unchanged.
+ */
+export function displayLineItems(tier: Tier): DisplayBreakdown {
+  const spotTotal = tier.spot.estimatedTotal;
+  const { allocations, total: researchedTotal } = researchedAllocations(tier);
+  if (spotTotal == null || researchedTotal <= 0) {
+    return { items: tier.lineItems, total: researchedTotal, rebased: false };
+  }
+  return {
+    items: applyAllocationsToTotal(allocations, spotTotal),
+    total: spotTotal,
+    rebased: true,
   };
 }

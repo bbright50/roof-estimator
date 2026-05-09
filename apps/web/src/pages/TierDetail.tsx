@@ -10,7 +10,7 @@ import { ScopeChecklist } from "../components/ScopeChecklist.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { CompareSwitch } from "../components/CompareSwitch.tsx";
 import { fmt } from "../lib/format.ts";
-import { SHOW_RESEARCHED_AVG, headlinePrice } from "../lib/display.ts";
+import { SHOW_RESEARCHED_AVG, displayLineItems, headlinePrice } from "../lib/display.ts";
 
 export default function TierDetail() {
   const { id, grade } = useParams<{ id: string; grade: Grade }>();
@@ -26,6 +26,7 @@ export default function TierDetail() {
   const tier = estimate.tiers.find((t) => t.grade === grade);
   if (!tier) return <div className="p-5 text-red-600">Tier not found.</div>;
   const head = headlinePrice(tier);
+  const breakdown = displayLineItems(tier);
 
   return (
     <div className="max-w-3xl mx-auto p-5">
@@ -59,14 +60,14 @@ export default function TierDetail() {
           </div>
         </Section>
 
-        {SHOW_RESEARCHED_AVG && (
-          <Section title="Detailed cost breakdown">
-            <p className="text-xs text-muted mb-2">
-              Every line traces to a specific source. Hover any row for the citation.
-            </p>
-            <CostBreakdownTable lineItems={tier.lineItems} total={tier.totalAvg} />
-          </Section>
-        )}
+        <Section title="Detailed cost breakdown">
+          <p className="text-xs text-muted mb-2">
+            {breakdown.rebased
+              ? "Each line's share of the total comes from our researched cost structure, applied to the live market price above. Hover any row for the source citation."
+              : "Every line traces to a specific source. Hover any row for the citation."}
+          </p>
+          <CostBreakdownTable lineItems={breakdown.items} total={breakdown.total} />
+        </Section>
 
         {SHOW_RESEARCHED_AVG ? (
           <Section title="Live market comparison">
