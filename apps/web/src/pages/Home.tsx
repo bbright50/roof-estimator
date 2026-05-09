@@ -65,7 +65,7 @@ export default function Home() {
       nav("/resolve");
       return;
     }
-    nav(`/pipeline/${r.id}`);
+    nav(`/e/${r.id}`);
   }
 
   return (

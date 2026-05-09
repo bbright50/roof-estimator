@@ -4,24 +4,20 @@
  * rotates through them every few seconds.
  *
  * Style guide: short (≤60 chars), present-tense, slightly absurd. Not too long
- * because the cycle is ~2 seconds per message.
+ * because the cycle is ~3 seconds per message.
  */
 export const LOADING_MESSAGES: string[] = [
-  "Climbing onto your roof…",
-  "Counting your shingles by hand…",
-  "Asking three different contractors for opinions…",
-  "Negotiating with the AI for a fair price…",
-  "Yelling 'NAILS!' at no one in particular…",
-  "Pretending to use a tape measure…",
-  "Trying not to fall off…",
-  "Comparing notes with the squirrels…",
-  "Checking the weather forecast for next Tuesday…",
-  "Triple-checking the math…",
-  "Bringing in a second opinion from the LLM…",
-  "Avoiding the wasps' nest…",
-  "Almost there, polishing the numbers…",
-  "Just one more spreadsheet…",
+  "Did you know that JobNimbus...",
+  "Is looking for a Senior Developer…",
+  "Just like the man running the demo…",
+  "Yeah, the good looking one…",
+  "Who is currently open to new opportunities…",
+  "And works well with others…",
+  "I mean, don't tell the guy presenting…",
+  "But, he is the one who did all the work…",
+  "And always has a digital resume handy...",
+  "Oh yeah! The roof...",
 ];
 
 /** Time between message changes, in ms. */
-export const LOADING_MESSAGE_INTERVAL_MS = 2000;
+export const LOADING_MESSAGE_INTERVAL_MS = 3000;

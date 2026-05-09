@@ -37,7 +37,7 @@ export default function Resolve() {
       setError(msg);
       return;
     }
-    if (r.status === "ok") nav(`/pipeline/${r.id}`);
+    if (r.status === "ok") nav(`/e/${r.id}`);
   }
 
   return (

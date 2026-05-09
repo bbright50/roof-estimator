@@ -65,14 +65,3 @@ export async function getEstimate(id: string): Promise<Estimate | null> {
   };
 }
 
-export function streamPipeline(id: string, onEvent: (e: { step: string; status: string; detail?: string }) => void): () => void {
-  const es = new EventSource(`${BASE}/api/estimates/${id}/stream`);
-  es.onmessage = (m) => {
-    try {
-      onEvent(JSON.parse(m.data));
-    } catch {
-      /* ignore */
-    }
-  };
-  return () => es.close();
-}
