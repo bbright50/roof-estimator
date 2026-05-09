@@ -77,6 +77,7 @@ export async function runPipeline(
       llm.webSearchSpotPrice({
         material: input.material,
         gradeLabel: p.gradeLabel,
+        productExamples: p.specs.productExamples,
         city,
         state,
         year: new Date().getFullYear(),

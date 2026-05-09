@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { parseNarrativeJson } from "../validate.ts";
+import { buildSpotPriceQuery } from "../buildQuery.ts";
 import type { LlmProvider, NarrativeInput, NarrativeResult, SpotPriceInput, SpotPriceResult } from "../index.ts";
 
 export interface ClaudeConfig {
@@ -19,7 +20,7 @@ export class ClaudeProvider implements LlmProvider {
   }
 
   async webSearchSpotPrice(input: SpotPriceInput): Promise<SpotPriceResult> {
-    const query = `${input.gradeLabel} ${input.material} roof installation cost per square foot ${input.city} ${input.state} ${input.year}`;
+    const query = buildSpotPriceQuery(input);
     const message = await this.client.messages.create({
       model: this.cfg.model,
       max_tokens: 800,
@@ -33,7 +34,7 @@ export class ClaudeProvider implements LlmProvider {
       messages: [
         {
           role: "user",
-          content: `Search the web for "${query}" and reply with JSON ONLY shape: { "perSqft": <number|null>, "confidence": "low"|"med"|"high", "sourceUrls": [<url>...] }. Use null if no defensible per-sqft figure can be extracted.`,
+          content: `Search the web for "${query}" and extract the typical installed $/sqft for this tier. Rules: ranges -> use midpoint; per-square ($/sq, 100 sqft) -> divide by 100; prefer pages mentioning this tier or its product names; null ONLY if NO $/sqft figures of any kind appear. Reply with JSON ONLY shape: { "perSqft": <number|null>, "confidence": "low"|"med"|"high", "sourceUrls": [<url>...] }.`,
         },
       ],
     });

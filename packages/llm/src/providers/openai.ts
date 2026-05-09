@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { tavilySearch } from "../tavily.ts";
 import { parseNarrativeJson } from "../validate.ts";
+import { buildSpotPriceQuery } from "../buildQuery.ts";
 import type { LlmProvider, NarrativeInput, NarrativeResult, SpotPriceInput, SpotPriceResult } from "../index.ts";
 
 export interface OpenAIConfig {
@@ -21,13 +22,14 @@ export class OpenAIProvider implements LlmProvider {
   }
 
   async webSearchSpotPrice(input: SpotPriceInput): Promise<SpotPriceResult> {
-    const query = `${input.gradeLabel} ${input.material} roof installation cost per square foot ${input.city} ${input.state} ${input.year}`;
+    const query = buildSpotPriceQuery(input);
     const results = await tavilySearch(query, this.cfg.tavilyApiKey, 5);
     if (results.length === 0) return { perSqft: null, confidence: "low", sourceUrls: [] };
     const top = results.slice(0, 3);
     const snippets = top.map((r) => `URL: ${r.url}\nTITLE: ${r.title}\nSNIPPET: ${r.content}`).join("\n\n");
 
-    const prompt = `From these search snippets, extract a single typical installed $/sqft figure for ${input.gradeLabel} ${input.material} in ${input.city}, ${input.state} ${input.year}.
+    const prompt = `From these search snippets, extract the typical installed $/sqft for ${input.gradeLabel} ${input.material} in ${input.city}, ${input.state} ${input.year}.
+Rules: ranges -> use midpoint; per-square ($/sq, 100 sqft) -> divide by 100; prefer snippets matching this tier; null ONLY if zero $/sqft figures of any kind appear.
 Output JSON: { "perSqft": <number|null>, "confidence": "low"|"med"|"high" }
 SNIPPETS:
 ${snippets}`;
@@ -42,7 +44,11 @@ ${snippets}`;
     });
     const text = c.choices[0]?.message?.content ?? "{}";
     try {
-      const obj = JSON.parse(text);
+      let s = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");
+      const first = s.indexOf("{");
+      const last = s.lastIndexOf("}");
+      if (first >= 0 && last > first) s = s.slice(first, last + 1);
+      const obj = JSON.parse(s);
       const perSqft = typeof obj.perSqft === "number" ? obj.perSqft : null;
       const confidence = (["low", "med", "high"] as const).includes(obj.confidence) ? obj.confidence : "low";
       return { perSqft, confidence, sourceUrls: top.map((r) => r.url) };

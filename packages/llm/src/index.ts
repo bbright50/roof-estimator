@@ -5,6 +5,7 @@ import { OpenAIProvider } from "./providers/openai.ts";
 export interface SpotPriceInput {
   material: string;
   gradeLabel: string;
+  productExamples?: string[];
   city: string;
   state: string;
   year: number;
@@ -40,6 +41,7 @@ const PROVIDERS: Record<string, () => LlmProvider> = {
     new OllamaProvider({
       model: process.env.OLLAMA_MODEL ?? "qwen2.5:14b",
       baseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434/v1",
+      apiKey: process.env.OLLAMA_API_KEY ?? "ollama",
       tavilyApiKey: process.env.TAVILY_API_KEY ?? "",
     }),
   claude: () =>
