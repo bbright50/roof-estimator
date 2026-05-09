@@ -57,7 +57,10 @@ export async function buildingInsights(
 
   let imageryDate: string | undefined;
   if (body.imageryDate) {
-    imageryDate = `${body.imageryDate.year}-${String(body.imageryDate.month).padStart(2, "0")}`;
+    const yyyy = body.imageryDate.year;
+    const mm = String(body.imageryDate.month).padStart(2, "0");
+    const dd = String(body.imageryDate.day ?? 1).padStart(2, "0");
+    imageryDate = `${yyyy}-${mm}-${dd}T00:00:00Z`;
   }
 
   return {
