@@ -17,7 +17,7 @@ describe("priceTier — Austin 2140 sqft / 7-12 pitch / 3 segments", () => {
     expect(r.range[0]).toBeLessThan(r.totalAvg);
     expect(r.range[1]).toBeGreaterThan(r.totalAvg);
     expect(r.lineItems.length).toBeGreaterThanOrEqual(10);
-    expect(r.lineItems.find((li) => li.label.includes("shingles"))).toBeDefined();
+    expect(r.lineItems.find((li) => li.label.toLowerCase().includes("shingle"))).toBeDefined();
     expect(r.lineItems.find((li) => li.label.includes("Tear-off"))).toBeDefined();
   });
 

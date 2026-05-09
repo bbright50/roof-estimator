@@ -64,7 +64,7 @@ export function priceTier(input: PriceTierInput): PriceTierOutput {
   const lineItems: LineItem[] = [
     {
       category: "materials",
-      label: `${entry.label.toLowerCase()}s (${input.material})`,
+      label: `${entry.label.toLowerCase()} (${input.material})`,
       qty: round1(squares),
       unit: "sq",
       unitCost: entry.matCostPerSquare,
