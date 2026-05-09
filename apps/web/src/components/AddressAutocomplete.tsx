@@ -3,19 +3,13 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Address input with custom dropdown of Google Places (New) suggestions.
  *
- * Calls https://places.googleapis.com/v1/places:autocomplete directly via fetch.
- * No Google Maps JS API, no web component — just a normal <input> with a
- * Tailwind-styled <ul> below it, so the look matches the rest of the form.
- *
- * Required: Places API (New) enabled in Google Cloud Console:
- *   https://console.cloud.google.com/apis/library/places.googleapis.com
- *
- * The key is read from VITE_GOOGLE_MAPS_KEY at build time. Restrict it by
- * HTTP referrer in Cloud Console before going public.
+ * Calls our backend proxy at /api/places/autocomplete instead of hitting
+ * Google directly — keeps the API key off the browser bundle and avoids
+ * key-restriction / HTTP-referrer surprises.
  */
 
-const KEY =
-  (import.meta as { env?: { VITE_GOOGLE_MAPS_KEY?: string } }).env?.VITE_GOOGLE_MAPS_KEY ?? "";
+const API_BASE =
+  (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "http://localhost:3001";
 
 interface Suggestion {
   placeId: string;
@@ -24,51 +18,21 @@ interface Suggestion {
   secondaryText: string; // e.g. "Mountain View, CA, USA"
 }
 
-interface PlacesAutocompleteResponseSuggestion {
-  placePrediction?: {
-    placeId: string;
-    text?: { text: string };
-    structuredFormat?: {
-      mainText?: { text: string };
-      secondaryText?: { text: string };
-    };
-  };
-}
-
 async function fetchSuggestions(query: string, signal: AbortSignal): Promise<Suggestion[]> {
-  if (!KEY) return [];
   if (query.trim().length < 3) return [];
   try {
-    const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+    const res = await fetch(`${API_BASE}/api/places/autocomplete`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": KEY,
-      },
-      body: JSON.stringify({
-        input: query,
-        includedPrimaryTypes: ["street_address", "premise", "subpremise"],
-        includedRegionCodes: ["us"],
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input: query }),
       signal,
     });
     if (!res.ok) return [];
-    const body = (await res.json()) as { suggestions?: PlacesAutocompleteResponseSuggestion[] };
-    return (body.suggestions ?? []).flatMap((s): Suggestion[] => {
-      const p = s.placePrediction;
-      if (!p?.placeId || !p.text?.text) return [];
-      return [
-        {
-          placeId: p.placeId,
-          text: p.text.text,
-          mainText: p.structuredFormat?.mainText?.text ?? p.text.text,
-          secondaryText: p.structuredFormat?.secondaryText?.text ?? "",
-        },
-      ];
-    });
+    const body = (await res.json()) as { suggestions?: Suggestion[] };
+    return body.suggestions ?? [];
   } catch (err) {
     if ((err as { name?: string }).name === "AbortError") return [];
-    console.warn("[AddressAutocomplete] places:autocomplete failed:", err);
+    console.warn("[AddressAutocomplete] proxy autocomplete failed:", err);
     return [];
   }
 }
