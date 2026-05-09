@@ -59,7 +59,7 @@ export default function Home() {
   }
 
   return (
-    <div className="max-w-md mx-auto p-5">
+    <div className="max-w-lg mx-auto p-5">
       <div className="bg-white rounded-xl border border-line p-5">
         <h1 className="text-xl font-bold">Generate a roof estimate</h1>
         <p className="text-sm text-muted mt-1">Enter the property address and pick a material.</p>
