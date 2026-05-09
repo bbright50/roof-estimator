@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { Material } from "@roof/shared";
 import { MaterialPicker } from "../components/MaterialPicker.tsx";
 import { AddressAutocomplete, type AddressSelection } from "../components/AddressAutocomplete.tsx";
+import { SubmittingLoader } from "../components/SubmittingLoader.tsx";
 import { createEstimate } from "../lib/api.ts";
 
 export default function Home() {
@@ -75,21 +76,29 @@ export default function Home() {
           className="mt-2 w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
         />
 
-        <label className="block mt-5 text-xs font-semibold text-muted uppercase tracking-wide">Material</label>
+        <label className="block mt-5 text-xs font-semibold text-muted uppercase tracking-wide">
+          {submitting ? "Generating estimate" : "Material"}
+        </label>
         <div className="mt-2">
-          <MaterialPicker value={material} onChange={setMaterial} />
+          {submitting ? (
+            <SubmittingLoader />
+          ) : (
+            <MaterialPicker value={material} onChange={setMaterial} />
+          )}
         </div>
 
         {error && <p className="text-red-600 text-sm mt-4">{error}</p>}
 
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!address || !material || submitting}
-          className="mt-6 w-full bg-brand-primary text-white py-3 rounded-md font-semibold disabled:opacity-50"
-        >
-          {submitting ? "Generating…" : "Generate Estimate"}
-        </button>
+        {!submitting && (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!address || !material}
+            className="mt-6 w-full bg-brand-primary text-white py-3 rounded-md font-semibold disabled:opacity-50"
+          >
+            Generate Estimate
+          </button>
+        )}
       </div>
     </div>
   );
