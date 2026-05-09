@@ -691,7 +691,7 @@ export default {
 ```json
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "jsx": "react-jsx" },
+  "compilerOptions": { "jsx": "react-jsx", "lib": ["ES2022", "DOM", "DOM.Iterable"] },
   "include": ["src/**/*"]
 }
 ```
