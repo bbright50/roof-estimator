@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import type { Estimate, Grade, Tier } from "@roof/shared";
+import type { Estimate, Grade } from "@roof/shared";
 import { getEstimate } from "../lib/api.ts";
 import { HeroBand } from "../components/HeroBand.tsx";
 import { CostBreakdownTable } from "../components/CostBreakdownTable.tsx";
+import { SpotComparison } from "../components/SpotComparison.tsx";
+import { PitchViz } from "../components/PitchViz.tsx";
+import { ScopeChecklist } from "../components/ScopeChecklist.tsx";
 import { fmt } from "../lib/format.ts";
 
 export default function TierDetail() {
@@ -55,10 +58,53 @@ export default function TierDetail() {
           <CostBreakdownTable lineItems={tier.lineItems} total={tier.totalAvg} />
         </Section>
 
-        <PlaceholderRest tier={tier} />
+        <Section title="Live market comparison">
+          <p className="text-xs text-muted mb-2">Two independent pricing signals, both shown for transparency.</p>
+          <SpotComparison tier={tier} />
+        </Section>
+
+        <Section title="Your roof specifications">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Spec v={fmt.sqft(estimate.measurement.totalAreaSqft)} l="Total roof area" />
+            <Spec v={fmt.squares(estimate.measurement.totalAreaSqft)} l="Squares" />
+            <Spec v={String(estimate.measurement.segments.length)} l="Roof segments" />
+            <Spec v={estimate.measurement.imageryQuality} l="Imagery quality" />
+          </div>
+          <PitchViz degrees={estimate.measurement.avgPitchDegrees} />
+          <table className="w-full text-xs mt-3">
+            <thead>
+              <tr>
+                <th className="text-left text-muted text-[10px] uppercase tracking-wide py-1.5">Segment</th>
+                <th className="text-left text-muted text-[10px] uppercase tracking-wide py-1.5">Area</th>
+                <th className="text-left text-muted text-[10px] uppercase tracking-wide py-1.5">Pitch</th>
+                <th className="text-left text-muted text-[10px] uppercase tracking-wide py-1.5">Azimuth</th>
+              </tr>
+            </thead>
+            <tbody>
+              {estimate.measurement.segments.map((s, i) => (
+                <tr key={i} className="border-b border-line">
+                  <td className="py-1.5">Segment {i + 1}</td>
+                  <td className="py-1.5">{fmt.sqft(s.areaSqft)}</td>
+                  <td className="py-1.5">{fmt.pitch(s.pitchDegrees)} ({s.pitchDegrees.toFixed(0)}°)</td>
+                  <td className="py-1.5">{s.azimuthDegrees.toFixed(0)}°</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+
+        <Section title="What's included">
+          <ScopeChecklist />
+        </Section>
+
+        <PlaceholderTail />
       </div>
     </div>
   );
+}
+
+function PlaceholderTail() {
+  return <div className="px-6 py-5 text-xs text-muted">Sections 7–11 added in Task 26.</div>;
 }
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -79,10 +125,3 @@ function Spec({ v, l }: { v: string; l: string }) {
   );
 }
 
-function PlaceholderRest({ tier }: { tier: Tier }) {
-  return (
-    <div className="px-6 py-5 text-xs text-muted">
-      Sections 4–11 added in Tasks 25–26. Tier: {tier.grade} ({tier.gradeLabel}).
-    </div>
-  );
-}
