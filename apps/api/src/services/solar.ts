@@ -1,0 +1,73 @@
+import { env } from "../env.ts";
+import type { RoofMeasurement } from "@roof/shared";
+
+interface RoofSegmentStats {
+  pitchDegrees: number;
+  azimuthDegrees: number;
+  stats: { areaMeters2: number };
+}
+
+interface BuildingInsightsResponse {
+  imageryQuality?: "HIGH" | "MEDIUM" | "LOW";
+  imageryDate?: { year: number; month: number; day?: number };
+  solarPotential?: {
+    wholeRoofStats?: { areaMeters2: number };
+    roofSegmentStats?: RoofSegmentStats[];
+  };
+}
+
+const M2_TO_SQFT = 10.7639;
+
+export class NoSolarCoverageError extends Error {
+  constructor(message = "Roof imagery is unavailable for this address.") {
+    super(message);
+    this.name = "NoSolarCoverageError";
+  }
+}
+
+export async function buildingInsights(
+  lat: number,
+  lng: number
+): Promise<{ measurement: RoofMeasurement; raw: BuildingInsightsResponse }> {
+  const url = new URL("https://solar.googleapis.com/v1/buildingInsights:findClosest");
+  url.searchParams.set("location.latitude", String(lat));
+  url.searchParams.set("location.longitude", String(lng));
+  url.searchParams.set("requiredQuality", "LOW");
+  url.searchParams.set("key", env.GOOGLE_SOLAR_KEY);
+
+  const res = await fetch(url);
+  if (res.status === 404) throw new NoSolarCoverageError();
+  if (!res.ok) throw new Error(`Solar API HTTP ${res.status}: ${await res.text()}`);
+  const body = (await res.json()) as BuildingInsightsResponse;
+
+  const segs = body.solarPotential?.roofSegmentStats ?? [];
+  if (segs.length === 0) throw new NoSolarCoverageError();
+
+  const totalAreaM2 = body.solarPotential?.wholeRoofStats?.areaMeters2 ?? 0;
+  const totalAreaSqft = totalAreaM2 * M2_TO_SQFT;
+  const avgPitch =
+    segs.reduce((sum, s) => sum + s.pitchDegrees * s.stats.areaMeters2, 0) /
+    Math.max(1, segs.reduce((sum, s) => sum + s.stats.areaMeters2, 0));
+
+  const segments = segs.map((s) => ({
+    areaSqft: s.stats.areaMeters2 * M2_TO_SQFT,
+    pitchDegrees: s.pitchDegrees,
+    azimuthDegrees: s.azimuthDegrees,
+  }));
+
+  let imageryDate: string | undefined;
+  if (body.imageryDate) {
+    imageryDate = `${body.imageryDate.year}-${String(body.imageryDate.month).padStart(2, "0")}`;
+  }
+
+  return {
+    measurement: {
+      totalAreaSqft,
+      avgPitchDegrees: avgPitch,
+      segments,
+      imageryQuality: body.imageryQuality ?? "MEDIUM",
+      imageryDate,
+    },
+    raw: body,
+  };
+}
