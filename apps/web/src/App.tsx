@@ -1,10 +1,13 @@
-export default function App() {
+import type { ReactNode } from "react";
+
+export default function App({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-white p-6 rounded-xl border border-line shadow-sm">
-        <h1 className="text-2xl font-bold text-brand-primary">Roof Estimator</h1>
-        <p className="text-muted text-sm mt-2">Scaffold ready.</p>
-      </div>
+    <div className="min-h-screen bg-bg">
+      <header className="bg-white border-b border-line py-3 px-5 flex items-center justify-between">
+        <a href="/" className="font-bold text-brand-primary text-lg">Roof Estimator</a>
+        <span className="text-xs text-muted">Powered by Solar API + AI pricing</span>
+      </header>
+      <main>{children}</main>
     </div>
   );
 }
