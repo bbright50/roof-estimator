@@ -1,5 +1,6 @@
 import type { Tier } from "@roof/shared";
 import { fmt } from "../lib/format.ts";
+import { headlinePrice } from "../lib/display.ts";
 
 export function CompareSwitch({
   current,
@@ -11,10 +12,11 @@ export function CompareSwitch({
   slug: string;
 }) {
   if (others.length === 0) return null;
+  const currentTotal = headlinePrice(current).total;
   return (
     <div className="grid sm:grid-cols-2 gap-2.5">
       {others.map((o) => {
-        const delta = o.totalAvg - current.totalAvg;
+        const delta = headlinePrice(o).total - currentTotal;
         const downgrade = delta < 0;
         return (
           <div key={o.grade} className="border border-line rounded-lg p-3.5">

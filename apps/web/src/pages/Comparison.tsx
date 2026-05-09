@@ -4,6 +4,7 @@ import type { Estimate } from "@roof/shared";
 import { getEstimate } from "../lib/api.ts";
 import { HeroBand } from "../components/HeroBand.tsx";
 import { TierCard } from "../components/TierCard.tsx";
+import { SHOW_RESEARCHED_AVG } from "../lib/display.ts";
 
 export default function Comparison() {
   const { id } = useParams<{ id: string }>();
@@ -38,10 +39,20 @@ export default function Comparison() {
         </div>
 
         <div className="bg-brand-navy text-blue-100 px-6 py-4 text-[11px] leading-relaxed">
-          <strong className="text-white">How we calculated this:</strong> Roof area from Google Solar API
-          ({estimate.measurement.imageryQuality.toLowerCase()} confidence imagery). Pricing combines our researched
-          US market table (v{estimate.pricingTableVersion}) with a live web-search spot price. Range reflects
-          regional labor and pitch adjustments. LLM provider: {estimate.llmProvider}.
+          <strong className="text-white">How we calculated this:</strong> Roof measured by Google Solar API
+          ({estimate.measurement.imageryQuality.toLowerCase()} confidence imagery).{" "}
+          {SHOW_RESEARCHED_AVG ? (
+            <>
+              Pricing combines our researched US market table (v{estimate.pricingTableVersion}) with a live
+              web-search spot price. Range reflects regional labor and pitch adjustments.
+            </>
+          ) : (
+            <>
+              Pricing from live web market search across local roofing sources, with LLM extraction of typical
+              installed cost per square foot for this material grade in your area. Range is ±10% confidence band.
+            </>
+          )}{" "}
+          LLM provider: {estimate.llmProvider}.
         </div>
       </div>
     </div>

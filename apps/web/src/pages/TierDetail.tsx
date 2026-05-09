@@ -10,6 +10,7 @@ import { ScopeChecklist } from "../components/ScopeChecklist.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { CompareSwitch } from "../components/CompareSwitch.tsx";
 import { fmt } from "../lib/format.ts";
+import { SHOW_RESEARCHED_AVG, headlinePrice } from "../lib/display.ts";
 
 export default function TierDetail() {
   const { id, grade } = useParams<{ id: string; grade: Grade }>();
@@ -24,6 +25,7 @@ export default function TierDetail() {
   if (!estimate) return <div className="p-5 text-muted">Loading…</div>;
   const tier = estimate.tiers.find((t) => t.grade === grade);
   if (!tier) return <div className="p-5 text-red-600">Tier not found.</div>;
+  const head = headlinePrice(tier);
 
   return (
     <div className="max-w-3xl mx-auto p-5">
@@ -33,8 +35,8 @@ export default function TierDetail() {
         <div className="px-6 py-5 border-b border-line">
           <div className="text-[11px] uppercase tracking-wider text-muted">{tier.grade.toUpperCase()}</div>
           <h2 className="text-2xl font-extrabold">{tier.gradeLabel}</h2>
-          <div className="text-3xl font-extrabold mt-3 tracking-tight">{fmt.money(tier.totalAvg)}</div>
-          <div className="text-xs text-muted mt-1">{fmt.range(tier.range[0], tier.range[1])} · ±10% confidence band</div>
+          <div className="text-3xl font-extrabold mt-3 tracking-tight">{fmt.money(head.total)}</div>
+          <div className="text-xs text-muted mt-1">{fmt.range(head.range[0], head.range[1])} · ±10% confidence band</div>
         </div>
 
         <Section title="What you're getting">
@@ -55,17 +57,38 @@ export default function TierDetail() {
           </div>
         </Section>
 
-        <Section title="Detailed cost breakdown">
-          <p className="text-xs text-muted mb-2">
-            Every line traces to a specific source. Hover any row for the citation.
-          </p>
-          <CostBreakdownTable lineItems={tier.lineItems} total={tier.totalAvg} />
-        </Section>
+        {SHOW_RESEARCHED_AVG && (
+          <Section title="Detailed cost breakdown">
+            <p className="text-xs text-muted mb-2">
+              Every line traces to a specific source. Hover any row for the citation.
+            </p>
+            <CostBreakdownTable lineItems={tier.lineItems} total={tier.totalAvg} />
+          </Section>
+        )}
 
-        <Section title="Live market comparison">
-          <p className="text-xs text-muted mb-2">Two independent pricing signals, both shown for transparency.</p>
-          <SpotComparison tier={tier} />
-        </Section>
+        {SHOW_RESEARCHED_AVG ? (
+          <Section title="Live market comparison">
+            <p className="text-xs text-muted mb-2">Two independent pricing signals, both shown for transparency.</p>
+            <SpotComparison tier={tier} />
+          </Section>
+        ) : (
+          tier.spot.sourceUrls.length > 0 && (
+            <Section title="Pricing sources">
+              <p className="text-xs text-muted mb-2">
+                Live market data extracted from the following Utah-area roofing sources:
+              </p>
+              <ul className="text-[12.5px] space-y-1">
+                {tier.spot.sourceUrls.slice(0, 3).map((u) => (
+                  <li key={u} className="truncate">
+                    <a href={u} target="_blank" rel="noreferrer" className="text-brand-primary hover:underline">
+                      {u.replace(/^https?:\/\//, "")}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )
+        )}
 
         <Section title="Your roof specifications">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -147,11 +170,21 @@ export default function TierDetail() {
             <br />
             Roof measured by Google Solar API · imagery {estimate.measurement.imageryQuality.toLowerCase()} confidence
             <br />
-            Pricing: researched US market table v{estimate.pricingTableVersion}
-            <br />
-            Live spot price: web search + LLM extraction · validated within 0.5×–2.0× of static table
-            <br />
-            Pitch & waste adjustments derived from Solar API segment data
+            {head.source === "spot" ? (
+              <>
+                Pricing: live web market search + LLM extraction from current Utah-area roofing sources, validated within ±2× of internal reference table
+                <br />
+                Pitch & waste characteristics from Solar API segment data
+              </>
+            ) : (
+              <>
+                Pricing: researched US market table v{estimate.pricingTableVersion}
+                <br />
+                Live spot price: web search + LLM extraction · validated within 0.5×–2.0× of static table
+                <br />
+                Pitch & waste adjustments derived from Solar API segment data
+              </>
+            )}
           </div>
           <div>
             <strong className="text-white">Estimate metadata</strong>

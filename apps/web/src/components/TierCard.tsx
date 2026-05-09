@@ -1,7 +1,9 @@
 import type { Tier } from "@roof/shared";
 import { fmt } from "../lib/format.ts";
+import { SHOW_RESEARCHED_AVG, headlinePrice } from "../lib/display.ts";
 
 export function TierCard({ tier, featured, slug }: { tier: Tier; featured: boolean; slug: string }) {
+  const head = headlinePrice(tier);
   return (
     <div
       className={`relative bg-white border rounded-xl p-5 ${
@@ -19,9 +21,9 @@ export function TierCard({ tier, featured, slug }: { tier: Tier; featured: boole
       <div className="font-bold text-base">{tier.gradeLabel}</div>
 
       <div className="my-3">
-        <div className="text-2xl font-extrabold">{fmt.money(tier.totalAvg)}</div>
-        <div className="text-[11px] text-muted mt-0.5">{fmt.range(tier.range[0], tier.range[1])} range</div>
-        {tier.spot.estimatedTotal != null && (
+        <div className="text-2xl font-extrabold">{fmt.money(head.total)}</div>
+        <div className="text-[11px] text-muted mt-0.5">{fmt.range(head.range[0], head.range[1])} range</div>
+        {SHOW_RESEARCHED_AVG && tier.spot.estimatedTotal != null && (
           <div className="grid grid-cols-2 text-[11px] mt-2 pt-2 border-t border-dashed border-line">
             <span className="text-muted">Researched avg</span>
             <span className="text-right font-semibold">{fmt.money(tier.totalAvg)}</span>
