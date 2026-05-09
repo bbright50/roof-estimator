@@ -4,10 +4,10 @@
   "type": "module",
   "main": "./src/index.ts",
   "exports": { ".": "./src/index.ts" },
-  "//": "TODO: re-add \"@roof/llm\": \"workspace:*\" once Task 16 creates the package (bun install hard-fails on missing workspace deps).",
   "dependencies": {
     "@roof/shared": "workspace:*",
     "@roof/pricing": "workspace:*",
+    "@roof/llm": "workspace:*",
     "zod": "^3.23.8"
   }
 }
