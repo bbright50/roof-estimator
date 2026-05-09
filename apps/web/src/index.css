@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { background: theme(colors.bg); color: #1F2937; font-family: theme(fontFamily.sans); }
