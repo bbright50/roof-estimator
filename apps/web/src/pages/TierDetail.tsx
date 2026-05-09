@@ -37,8 +37,7 @@ export default function TierDetail() {
           <h2 className="text-2xl font-extrabold">{tier.gradeLabel}</h2>
           <div className="text-3xl font-extrabold mt-3 tracking-tight">{fmt.money(head.total)}</div>
           <div className="text-xs text-muted mt-1">
-            {fmt.range(head.range[0], head.range[1])} · ±{Math.round(head.bandPct * 100)}%{" "}
-            {head.confidence ? `(${head.confidence} confidence)` : "(modeled estimate)"}
+            {fmt.range(head.range[0], head.range[1])} · ±{Math.round(head.bandPct * 100)}% probable range
           </div>
         </div>
 
