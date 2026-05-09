@@ -44,6 +44,13 @@
         "vite": "^5.4.0",
       },
     },
+    "packages/pricing": {
+      "name": "@roof/pricing",
+      "version": "0.0.1",
+      "dependencies": {
+        "@roof/shared": "workspace:*",
+      },
+    },
     "packages/shared": {
       "name": "@roof/shared",
       "version": "0.0.1",
@@ -216,6 +223,8 @@
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.60.3", "", { "os": "win32", "cpu": "x64" }, "sha512-hPt/bgL5cE+Qp+/TPHBqptcAgPzgj46mPcg/16zNUmbQk0j+mOEQV/+Lqu8QRtDV3Ek95Q6FeFITpuhl6OTsAA=="],
 
     "@roof/api": ["@roof/api@workspace:apps/api"],
+
+    "@roof/pricing": ["@roof/pricing@workspace:packages/pricing"],
 
     "@roof/shared": ["@roof/shared@workspace:packages/shared"],
 
